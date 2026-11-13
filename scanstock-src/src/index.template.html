@@ -232,6 +232,14 @@
   [dir="rtl"] .back-btn { transform: scaleX(-1); }
   [dir="rtl"] .chev { transform: scaleX(-1); }
 
+  .comp-row { text-decoration: none; color: inherit; }
+  .comp-compare { font-weight: 800; font-size: 15px; padding: 10px 14px; border-radius: 14px; }
+  .comp-compare.dearer { background: #FDF1DD; color: var(--amber); }
+  .comp-compare.cheaper { background: rgba(26,158,107,.1); color: var(--green); }
+  #comp-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .photo-credit { font-size: 11px; color: var(--muted); padding: 4px 16px 0; }
+  .form-body .photo-credit { padding: 0 2px; margin-top: -10px; }
+  .autofill-note { font-size: 13px; color: var(--accent); margin-top: 6px; font-weight: 600; }
   /* ---------- Deliveries ---------- */
   .low-banner { background: #FDF1DD; border: 1px solid #F1D9A8; color: var(--amber); border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; width: 100%; text-align: start; }
   .low-banner .grow { flex: 1; }
@@ -802,6 +810,7 @@
       <span class="big-ico"><svg class="icon"><use href="#i-camera"></use></svg></span>
       <span data-i18n="takePhoto">Take a photo</span>
     </button>
+    <div class="photo-credit" id="form-photo-credit" style="display:none" data-i18n="photoCredit">Photo: Open Food Facts contributors, CC BY-SA</div>
     <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none">
     <div class="field">
       <label data-i18n="barcode">Barcode</label>
@@ -813,6 +822,7 @@
     <div class="field">
       <label data-i18n="prodName">Product name</label>
       <input id="form-name">
+      <div class="autofill-note" id="form-autofill" style="display:none"></div>
     </div>
     <div class="section-label" data-i18n="priceStockPerWh">Price & stock per warehouse</div>
     <div id="form-wh-list" style="display:flex;flex-direction:column;gap:10px"></div>

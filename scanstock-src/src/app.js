@@ -114,6 +114,14 @@ const I18N = {
     report: 'Stock take report', matched: 'Match', over: 'Over', short: 'Short',
     downloadCsv: 'Download CSV', savePdf: 'Save as PDF / print', by: 'By', difference: 'Diff',
     // Assistant
+    pcTitle: 'Prices in other shops', pcCheck: 'Check Poundland, Yorkshire Trading & Home Bargains', pcCheckAgain: 'Check again',
+    pcChecking: 'Checking other shops… (up to a minute)', pcSameBarcode: 'Same barcode', pcSimilar: 'Similar item',
+    pcNotFoundAt: (list) => `Not found at ${list}`, pcChecked: (d) => `Checked ${d}`,
+    pcDearer: (d, shop) => `You are ${d} dearer than ${shop}`, pcCheaper: (d, shop) => `You are ${d} cheaper than ${shop}`,
+    pcSame: (shop) => `Same price as ${shop}`, pcLimit: 'Daily price-check limit reached — try again tomorrow.',
+    pcNotReady: 'Price checking is not switched on yet.',
+    autofillLooking: 'Looking up this barcode…', autofillFound: 'Name and photo filled in from an open product database — check they are right.',
+    photoCredit: 'Photo: Open Food Facts contributors, CC BY-SA',
     navAi: 'Assistant', aiNewChat: 'New', aiPlaceholder: 'Ask anything, in any language…',
     aiHello: 'Your shop assistant', aiIntro: 'Ask about stock, sales, prices, VAT, staff pay or offers — in English, پښتو, دری, اردو or العربية. Tap the camera to read an invoice.',
     aiS1: 'What is low on stock?', aiS2: 'How were sales this week?',
@@ -227,6 +235,14 @@ const I18N = {
     stockTakeSaved: 'شمېرنه خوندي شوه ✔', clearCount: 'پاک کړئ', confirmClearCount: 'ټولې شمېرې او عکسونه پاک شي؟',
     report: 'د شمېرنې راپور', matched: 'سم', over: 'زیات', short: 'کم',
     downloadCsv: 'CSV ډاونلوډ کړئ', savePdf: 'د PDF په توګه خوندي / چاپ کړئ', by: 'لخوا', difference: 'توپیر',
+    pcTitle: 'په نورو دوکانونو کې نرخونه', pcCheck: 'Poundland، Yorkshire Trading او Home Bargains وګورئ', pcCheckAgain: 'بیا وګورئ',
+    pcChecking: 'نور دوکانونه کتل کیږي… (تر یوې دقیقې پورې)', pcSameBarcode: 'ورته بارکوډ', pcSimilar: 'ورته توکی',
+    pcNotFoundAt: (list) => `په ${list} کې ونه موندل شو`, pcChecked: (d) => `کتل شوی ${d}`,
+    pcDearer: (d, shop) => `تاسو له ${shop} څخه ${d} ګران یاست`, pcCheaper: (d, shop) => `تاسو له ${shop} څخه ${d} ارزان یاست`,
+    pcSame: (shop) => `له ${shop} سره ورته نرخ`, pcLimit: 'د نن ورځې د نرخ کتلو حد پوره شو — سبا بیا هڅه وکړئ.',
+    pcNotReady: 'د نرخ کتل لا فعال شوي نه دي.',
+    autofillLooking: 'دا بارکوډ لټول کیږي…', autofillFound: 'نوم او عکس له یوه خلاص ډیټابیس څخه ډک شول — وګورئ چې سم دي.',
+    photoCredit: 'عکس: Open Food Facts contributors, CC BY-SA',
     navAi: 'مرستیال', aiNewChat: 'نوی', aiPlaceholder: 'په هره ژبه هر څه وپوښتئ…',
     aiHello: 'ستاسو د دوکان مرستیال', aiIntro: 'د موجودي، پلور، نرخونو، VAT، د کارګرانو معاش یا اعلانونو په اړه وپوښتئ — په پښتو، دری، اردو، العربية یا English. د رسید لوستلو لپاره کامره کېکاږئ.',
     aiS1: 'کوم توکي لږ پاتې دي؟', aiS2: 'په دې اونۍ کې پلور څنګه و؟',
@@ -650,6 +666,7 @@ function showProduct(id) {
   }).join('');
   body.innerHTML = `
     ${p.photo_url ? `<img class="detail-photo" src="${esc(p.photo_url)}" alt="">` : `<div class="detail-photo ph">${ICON('box')}</div>`}
+    ${isOpenDbPhoto(p.photo_url) ? `<div class="photo-credit">${t('photoCredit')}</div>` : ''}
     <div class="detail-info">
       <div>
         <div class="detail-name">${esc(p.name)}</div>
@@ -658,6 +675,7 @@ function showProduct(id) {
       ${mainBox}
       ${otherRows ? `<div class="section-label">${t('otherWh')}</div><div class="other-wh-list">${otherRows}</div>` : ''}
       ${supplierCompareHtml(p.id)}
+      ${isOwner() && delivAvailable ? '<div id="comp-wrap"></div>' : ''}
     </div>`;
   body.querySelectorAll('[data-wh]').forEach((b) => (b.onclick = () => {
     currentWhId = b.dataset.wh;
@@ -665,6 +683,7 @@ function showProduct(id) {
     showProduct(currentProductId);
   }));
   body.querySelectorAll('[data-sup]').forEach((b) => (b.onclick = () => openSupplier(b.dataset.sup)));
+  if (isOwner() && delivAvailable) { renderCompetitor(p.id); loadCompetitorCache(p.id); }
   showScreen('detail');
 }
 
@@ -808,7 +827,7 @@ function onScanResult(code) {
   lastHit = { code, at: Date.now() };
   stopScan();
   if (navigator.vibrate) navigator.vibrate(80);
-  if (scanMode === 'form') { $('form-barcode').value = code; showScreen('form'); }
+  if (scanMode === 'form') { $('form-barcode').value = code; showScreen('form'); maybeAutofill(); }
   else lookupBarcode(code);
 }
 function stopScan() {
@@ -1006,11 +1025,63 @@ async function saveCurrency() {
   renderAll();
 }
 
+// ---------------- Barcode autofill (open product databases) ----------------
+// Open Food Facts / Open Products Facts / Open Beauty Facts: free, open-licensed
+// (data ODbL, photos CC BY-SA), CORS-enabled. We link their photo URL directly rather
+// than re-hosting it, and show a credit wherever such a photo appears.
+const OPEN_DBS = ['https://world.openfoodfacts.org', 'https://world.openproductsfacts.org', 'https://world.openbeautyfacts.org'];
+const OPEN_IMG_HOSTS = /^https:\/\/(images|static)\.open(food|products|beauty)facts\.org\//;
+const isOpenDbPhoto = (url) => OPEN_IMG_HOSTS.test(String(url || ''));
+let formAutoPhoto = null;   // open-database photo URL suggested for the product being edited
+let autofillSeq = 0;
+async function lookupOpenProduct(barcode) {
+  if (!/^\d{8,14}$/.test(barcode)) return null;
+  for (const base of OPEN_DBS) {
+    try {
+      const r = await fetch(`${base}/api/v2/product/${barcode}.json?fields=product_name,product_name_en,brands,quantity,image_front_url,image_url`);
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (j.status !== 1 || !j.product) continue;
+      const p = j.product;
+      const title = (p.product_name_en || p.product_name || '').trim();
+      const brand = String(p.brands || '').split(',')[0].trim();
+      const brandWord = brand.split(/\s+/)[0].toLowerCase();
+      // brands is often a company name ("COCA-COLA SERVICES SA/NV"): only prefix when the name lacks it
+      const name = [brand && title && !title.toLowerCase().includes(brandWord) ? brand : '', title || brand, (p.quantity || '').trim()]
+        .filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 120);
+      const photo = [p.image_front_url, p.image_url].find((u) => isOpenDbPhoto(u)) || null;
+      if (name || photo) return { name, photo };
+    } catch (e) { /* offline or blocked: try the next database */ }
+  }
+  return null;
+}
+async function maybeAutofill() {
+  const barcode = $('form-barcode').value.trim();
+  if (!barcode || $('form-name').value.trim() || editingProductId) return;
+  const seq = ++autofillSeq;
+  $('form-autofill').textContent = t('autofillLooking');
+  $('form-autofill').style.display = 'block';
+  const hit = await lookupOpenProduct(barcode);
+  if (seq !== autofillSeq || $('form-barcode').value.trim() !== barcode) return; // barcode changed meanwhile
+  if (!hit) { $('form-autofill').style.display = 'none'; return; }
+  if (!$('form-name').value.trim() && hit.name) $('form-name').value = hit.name;
+  if (hit.photo && !formPhotoChanged && !formPhoto) {
+    formAutoPhoto = hit.photo;
+    $('form-photo-credit').style.display = 'block';
+    const img = $('photo-preview');
+    img.src = hit.photo;
+    img.style.display = 'block';
+  }
+  $('form-autofill').textContent = t('autofillFound');
+}
+
 // ---------------- Product form ----------------
 function newProduct() {
   editingProductId = null;
   formPhoto = null;
   formPhotoChanged = false;
+  formAutoPhoto = null;
+  autofillSeq++;
   openForm({ barcode: '', name: '', photo_url: null });
   $('form-title').textContent = t('addProduct');
   $('form-delete').style.display = 'none';
@@ -1018,6 +1089,7 @@ function newProduct() {
 function addProductWithBarcode() {
   newProduct();
   $('form-barcode').value = lastUnknownBarcode;
+  maybeAutofill();
 }
 function editProduct(id) {
   const p = products.find((p) => p.id === id);
@@ -1025,6 +1097,8 @@ function editProduct(id) {
   editingProductId = id;
   formPhoto = p.photo_url;
   formPhotoChanged = false;
+  formAutoPhoto = null;
+  autofillSeq++;
   openForm(p);
   $('form-title').textContent = t('editProduct');
   $('form-delete').style.display = 'block';
@@ -1033,6 +1107,8 @@ function openForm(p) {
   if (enforceSubscription()) return;
   $('form-barcode').value = p.barcode || '';
   $('form-name').value = p.name || '';
+  $('form-autofill').style.display = 'none';
+  $('form-photo-credit').style.display = isOpenDbPhoto(p.photo_url) ? 'block' : 'none';
   const img = $('photo-preview');
   if (formPhoto) { img.src = formPhoto; img.style.display = 'block'; }
   else { img.style.display = 'none'; img.removeAttribute('src'); }
@@ -1069,6 +1145,8 @@ function onPhotoPicked(ev) {
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       formPhoto = c.toDataURL('image/jpeg', 0.8);
       formPhotoChanged = true;
+      formAutoPhoto = null;
+      $('form-photo-credit').style.display = 'none';
       const prev = $('photo-preview');
       prev.src = formPhoto;
       prev.style.display = 'block';
@@ -1100,6 +1178,8 @@ async function saveProduct() {
     if (formPhotoChanged && formPhoto) {
       toast(t('uploadingPhoto'));
       photo_url = await uploadPhoto(id);
+    } else if (!photo_url && formAutoPhoto) {
+      photo_url = formAutoPhoto; // linked open-database photo (credited in the UI)
     }
     if (editingProductId) {
       const { error } = await sb.from('ss_products').update({ barcode, name, photo_url }).eq('id', id);
@@ -2060,6 +2140,67 @@ function downloadStocktakeCsv() {
   downloadFile(`stocktake-${(w?.name || 'warehouse').replace(/[^\w-]+/g, '-')}-${date}.csv`, rows.map((r) => r.map(csvEscape).join(',')).join('\n'));
 }
 
+// ================= COMPETITOR PRICES (owner, product detail) =================
+// Results come from the ss-price-check edge function (Poundland, Yorkshire Trading,
+// Home Bargains), cached server-side in ss_competitor_prices.
+const compPrices = {}; // product_id -> { rows, loading, error }
+async function loadCompetitorCache(pid) {
+  const { data, error } = await sb.from('ss_competitor_prices').select('*').eq('product_id', pid);
+  if (error) return;
+  compPrices[pid] = { ...(compPrices[pid] || {}), rows: data || [] };
+  if (currentProductId === pid) renderCompetitor(pid);
+}
+async function checkCompetitor(pid, force) {
+  compPrices[pid] = { ...(compPrices[pid] || {}), loading: true, error: null };
+  renderCompetitor(pid);
+  let res;
+  try {
+    const { data, error } = await sb.functions.invoke('ss-price-check', { body: { product_id: pid, force: !!force } });
+    if (error) {
+      let ctx = null;
+      try { ctx = await error.context?.json?.(); } catch (e) {}
+      const status = error.context?.status;
+      res = { error: ctx?.code === 'limit' ? t('pcLimit') : status === 404 && !ctx ? t('pcNotReady') : (ctx?.error || t('errGeneric')) };
+    } else res = { rows: data.results || [] };
+  } catch (e) { res = { error: t('errGeneric') }; }
+  compPrices[pid] = { ...(compPrices[pid] || {}), loading: false, ...res };
+  if (currentProductId === pid) renderCompetitor(pid);
+}
+const RETAILER_NAMES = { poundland: 'Poundland', yorkshire: 'Yorkshire Trading', homebargains: 'Home Bargains' };
+function renderCompetitor(pid) {
+  const wrap = $('comp-wrap');
+  if (!wrap) return;
+  const st = compPrices[pid] || {};
+  const rows = (st.rows || []).slice().sort((a, b) => (a.price ?? 1e9) - (b.price ?? 1e9));
+  const found = rows.filter((r) => r.match !== 'none' && r.price != null);
+  const missing = rows.filter((r) => r.match === 'none');
+  const mine = stock[stKey(pid, currentWhId)]?.price;
+  let compare = '';
+  if (found.length && mine != null) {
+    const c = found[0];
+    const diff = Math.round((mine - Number(c.price)) * 100) / 100;
+    compare = `<div class="comp-compare ${diff > 0 ? 'dearer' : 'cheaper'}">${diff > 0
+      ? t('pcDearer', money(diff), RETAILER_NAMES[c.retailer] || c.retailer)
+      : diff < 0 ? t('pcCheaper', money(-diff), RETAILER_NAMES[c.retailer] || c.retailer) : t('pcSame', RETAILER_NAMES[c.retailer] || c.retailer)}</div>`;
+  }
+  const last = rows.reduce((m, r) => (r.checked_at > m ? r.checked_at : m), '');
+  wrap.innerHTML = `
+    <div class="section-label">${t('pcTitle')}</div>
+    ${compare}
+    <div class="other-wh-list">${found.map((r) => `
+      <a class="wh-row comp-row" href="${esc(r.url)}" target="_blank" rel="noopener">
+        <span class="sup-ico">${ICON('store')}</span>
+        <div class="grow"><div class="wname">${esc(RETAILER_NAMES[r.retailer] || r.retailer)}</div>
+          <div class="sub-bc">${r.match === 'barcode' ? `<b class="diff-ok">${t('pcSameBarcode')}</b>` : `${t('pcSimilar')}: ${esc(r.title || '')}`}</div></div>
+        <div style="text-align:end"><div class="wprice">${money(r.price)}</div><span class="link-sm">${ICON('link')}</span></div>
+      </a>`).join('')}</div>
+    ${missing.length ? `<div class="empty-mini">${t('pcNotFoundAt', missing.map((r) => RETAILER_NAMES[r.retailer] || r.retailer).join(', '))}</div>` : ''}
+    ${st.error ? `<div class="empty-mini" style="color:var(--red)">${esc(st.error)}</div>` : ''}
+    <button type="button" class="ghost-btn" id="comp-check" ${st.loading ? 'disabled' : ''}>${ICON('search')}<span>${st.loading ? t('pcChecking') : rows.length ? t('pcCheckAgain') : t('pcCheck')}</span></button>
+    ${last && !st.loading ? `<div class="empty-mini" style="text-align:center">${t('pcChecked', fmtDate(last))}</div>` : ''}`;
+  $('comp-check').onclick = () => checkCompetitor(pid, rows.length > 0);
+}
+
 // ================= ASSISTANT TAB (owner only) =================
 // Chat with the ss-assistant edge function (Claude + read access to this shop's data
 // under RLS). The server returns the full API message history (incl. thinking and
@@ -2492,6 +2633,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   on('rep-pdf', () => window.print());
   $('import-file').addEventListener('change', onImportFilePicked);
   $('photo-input').addEventListener('change', onPhotoPicked);
+  $('form-barcode').addEventListener('change', maybeAutofill);
   $('search-input').addEventListener('input', renderHomeList);
   document.querySelectorAll('.sheet-backdrop').forEach((el) => {
     el.addEventListener('click', (ev) => { if (ev.target === el) el.classList.remove('open'); });

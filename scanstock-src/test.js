@@ -117,7 +117,23 @@ async function mockSupabase(page, data) {
     if (url.includes('/storage/v1/object/')) { data.calls.push(['upload', url.split('/object/')[1]]); return json({ Key: 'x' }); }
     if (url.includes('/rest/v1/ss_businesses')) return json(data.business); // single
     if (url.includes('/rest/v1/ss_warehouses')) return json(data.warehouses);
-    if (url.includes('/rest/v1/ss_products')) return json(data.products);
+    if (url.includes('/rest/v1/ss_competitor_prices')) {
+      if (data.noDelivTables) return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST205' }) });
+      return json(data.compRows || []);
+    }
+    if (url.includes('/functions/v1/ss-price-check')) {
+      data.calls.push(['pricecheck', route.request().postDataJSON()]);
+      data.compRows = [
+        { product_id: PROD, retailer: 'poundland', url: 'https://www.poundland.co.uk/products/rice', title: 'Rice 5kg', price: 10, match: 'barcode', checked_at: new Date().toISOString() },
+        { product_id: PROD, retailer: 'homebargains', url: 'https://home.bargains/product/x/rice', title: 'Basmati Rice 5kg', price: 11.49, match: 'name', checked_at: new Date().toISOString() },
+        { product_id: PROD, retailer: 'yorkshire', url: null, title: null, price: null, match: 'none', checked_at: new Date().toISOString() },
+      ];
+      return json({ results: data.compRows });
+    }
+    if (url.includes('/rest/v1/ss_products')) {
+      if (route.request().method() !== 'GET') { data.calls.push(['product' + route.request().method(), route.request().postDataJSON()]); return json([]); }
+      return json(data.products);
+    }
     if (url.includes('/rest/v1/ss_stock')) {
       if (route.request().method() !== 'GET') { data.calls.push(['stock' + route.request().method(), (() => { try { return route.request().postDataJSON(); } catch (e) { return null; } })()]); return json([]); }
       return json(data.stock);
@@ -478,6 +494,58 @@ async function seedSession(page) {
   await page.waitForTimeout(500);
   console.log('[ai] not-configured message:', await page.locator('.msg.err').last().textContent());
   await page.screenshot({ path: 'shot2-assistant.png', fullPage: false });
+  await page.close();
+
+  // ---------- 2e. Barcode autofill (open product databases) + competitor prices ----------
+  page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on('pageerror', (e) => errors.push('PAGEERROR2e: ' + e.message));
+  const cd = makeData();
+  await page.route('**/world.open*facts.org/**', (route) => {
+    const u = route.request().url();
+    if (u.includes('openfoodfacts') && u.includes('/5449000000996.json')) {
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ status: 1, product: {
+        product_name: 'Coca-Cola Original', brands: 'COCA-COLA SERVICES SA/NV', quantity: '330 ml',
+        image_front_url: 'https://images.openfoodfacts.org/images/products/544/900/000/0996/front_en.1129.400.jpg' } }) });
+    }
+    return route.fulfill({ status: 404, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"status":0}' });
+  });
+  await page.route('**/images.openfoodfacts.org/**', (route) => route.fulfill({ status: 200, contentType: 'image/png',
+    body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') }));
+  await mockSupabase(page, cd);
+  await seedSession(page);
+  await page.goto(file);
+  await page.waitForTimeout(1200);
+  await page.click('#nav-admin');
+  await page.click('#admin-add');
+  await page.fill('#form-barcode', '5449000000996');
+  await page.locator('#form-barcode').dispatchEvent('change');
+  await page.waitForTimeout(500);
+  console.log('\n[autofill] name:', await page.inputValue('#form-name'), '| photo shown:', await page.locator('#photo-preview').isVisible(),
+    '| credit shown:', await page.locator('#form-photo-credit').isVisible());
+  for (const w of await page.locator('#form-wh-list .price-in').all()) await w.fill('1.20');
+  await page.click('#form-save');
+  await page.waitForTimeout(500);
+  const ins = cd.calls.find((c) => c[0] === 'productPOST');
+  console.log('[autofill] saved photo_url is open-db link:', !!ins && /images\.openfoodfacts\.org/.test(ins[1].photo_url));
+  // unknown barcode: no autofill, nothing breaks
+  await page.click('#admin-add');
+  await page.fill('#form-barcode', '1234567890128');
+  await page.locator('#form-barcode').dispatchEvent('change');
+  await page.waitForTimeout(400);
+  console.log('[autofill] unknown barcode leaves name empty:', (await page.inputValue('#form-name')) === '', '| note hidden:', !(await page.locator('#form-autofill').isVisible()));
+  // competitor prices on the product screen
+  await page.click('#form-back');
+  await page.click('#nav-home2');
+  await page.locator('.prod-card').first().click();
+  await page.waitForTimeout(400);
+  console.log('[compete] section:', await page.locator('#comp-wrap .section-label').textContent(), '| button:', await page.locator('#comp-check').textContent());
+  await page.click('#comp-check');
+  await page.waitForTimeout(500);
+  console.log('[compete] rows:', await page.locator('#comp-wrap .comp-row').count(),
+    '| first:', (await page.locator('#comp-wrap .comp-row').first().textContent()).replace(/\s+/g, ' ').trim());
+  console.log('[compete] compare line:', await page.locator('.comp-compare').textContent(), '| not found:', await page.locator('#comp-wrap .empty-mini').first().textContent());
+  console.log('[compete] function got product:', cd.calls.find((c) => c[0] === 'pricecheck')?.[1].product_id === PROD);
+  await page.screenshot({ path: 'shot2-compete.png', fullPage: true });
   await page.close();
 
   // ---------- 2d. Server not migrated yet: new tabs hide themselves ----------
