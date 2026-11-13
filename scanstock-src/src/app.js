@@ -1,6 +1,6 @@
 /* ScanStock — production app logic. Bundled with esbuild into a single HTML file. */
 import { createClient } from '@supabase/supabase-js';
-import { BrowserMultiFormatReader } from '@zxing/library';
+import { BrowserMultiFormatReader, BarcodeFormat, DecodeHintType } from '@zxing/library';
 
 // ---------------- Config ----------------
 const SUPABASE_URL = 'https://cynvjtxxrbbjfehchqhe.supabase.co';
@@ -78,6 +78,58 @@ const I18N = {
     sellNoPrice: (name) => `${name} has no price here — nothing sold`,
     soldToast: (qty, name, left) => `Sold ${qty}× ${name} — ${left} left`,
     soldOutToast: (qty, name) => `Sold ${qty}× ${name} — OUT OF STOCK`,
+    // Deliveries tab
+    navDeliv: 'Deliveries', deliveries: 'Deliveries',
+    lowStockBanner: (n) => `${n} item${n === 1 ? '' : 's'} low on stock`, orderNow: 'Order now ›',
+    newOrder: 'New order', stockTake: 'Stock take', suppliers: 'Suppliers', comparePrices: 'Compare prices',
+    orders: 'Orders', noOrders: 'No orders yet. Tap "New order" to make one.',
+    stockTakes: 'Stock takes', noStockTakes: 'No stock takes yet.',
+    st_draft: 'Draft', st_sent: 'Sent', st_delivered: 'Delivered', st_cancelled: 'Cancelled',
+    itemsN: (n) => `${n} item${n === 1 ? '' : 's'}`,
+    mySuppliers: 'My suppliers', noSuppliers: 'No suppliers yet. Add your own, or pick a UK wholesaler below.',
+    addSupplier: 'Add supplier', ukWholesalers: 'UK wholesalers', findNearMe: 'Find cash & carry near me',
+    add: 'Add', added: 'Added ✔', openWebsite: 'Website', call: 'Call',
+    supplier: 'Supplier', supName: 'Supplier name', branch: 'Branch / area', website: 'Website',
+    phone: 'Phone', whatsapp: 'WhatsApp number', notes: 'Notes',
+    deleteSupplier: 'Delete supplier', confirmDeleteSupplier: 'Delete this supplier and its prices?',
+    supplierPrices: 'Supplier prices', supplierPricesHint: 'What this supplier charges you. Leave blank if they don\'t sell it.',
+    importPrices: 'Import prices CSV', pricesCsvHint: 'CSV columns: barcode, price',
+    pricesImported: (n, bad) => `${n} price${n === 1 ? '' : 's'} saved ✔${bad ? ` · ${bad} barcode${bad === 1 ? '' : 's'} not found` : ''}`,
+    cheapest: 'CHEAPEST', noSupplierPrices: 'No supplier prices yet — add them in Deliveries › Suppliers.',
+    order: 'Order', chooseSupplier: 'Choose supplier…', deliverTo: 'Deliver to', items: 'Items',
+    addLowStock: 'Add low-stock items', addItemPh: 'Search product to add…', noItems: 'No items yet', total: 'Total',
+    saveDraft: 'Save draft', sendWhatsapp: 'Send by WhatsApp', sendEmail: 'Send by email', shareOrder: 'Share / copy order',
+    markDelivered: 'Delivery arrived — add to stock', cancelOrder: 'Cancel order', deleteOrder: 'Delete order',
+    confirmDelivered: 'Add every item in this order to stock?', deliveredToast: (n) => `Stock added for ${n} item${n === 1 ? '' : 's'} ✔`,
+    needSupplier: 'Choose a supplier first', needItems: 'Add at least one item',
+    confirmCancelOrder: 'Cancel this order?', confirmDeleteOrder: 'Delete this order?',
+    orderMsgTitle: (biz) => `Order from ${biz}`, orderMsgDeliver: (wh) => `Deliver to: ${wh}`, orderMsgThanks: 'Thank you',
+    copied: 'Order copied ✔ — paste it into a message', noContactInfo: 'Add a WhatsApp number or email to this supplier',
+    scanToCount: 'SCAN TO COUNT', countScanHint: 'Scan each item to count it',
+    expected: 'Expected', counted: 'Counted', addPhoto: 'Add photo', photos: 'Photos',
+    finishStockTake: 'Finish & save stock take',
+    confirmStockTake: (n) => `Save ${n} counted item${n === 1 ? '' : 's'}? Stock will be set to the counted numbers.`,
+    nothingCounted: 'Count at least one item first', countedToast: (name, n) => `${name}: ${n} counted`,
+    stockTakeSaved: 'Stock take saved ✔', clearCount: 'Clear', confirmClearCount: 'Clear all counts and photos?',
+    report: 'Stock take report', matched: 'Match', over: 'Over', short: 'Short',
+    downloadCsv: 'Download CSV', savePdf: 'Save as PDF / print', by: 'By', difference: 'Diff',
+    // Assistant
+    navAi: 'Assistant', aiNewChat: 'New', aiPlaceholder: 'Ask anything, in any language…',
+    aiHello: 'Your shop assistant', aiIntro: 'Ask about stock, sales, prices, VAT, staff pay or offers — in English, پښتو, دری, اردو or العربية. Tap the camera to read an invoice.',
+    aiS1: 'What is low on stock?', aiS2: 'How were sales this week?',
+    aiS3: 'A case of 24 cans costs £9.60 ex VAT. What should I sell them for?', aiS4: 'Write a Facebook post for a weekend offer',
+    aiCopy: 'Copy', aiOpenOrder: 'Open draft order',
+    aiNotReady: 'The assistant is not switched on yet. The owner of ScanStock needs to add the AI key.',
+    aiLimit: 'This month\'s assistant limit is reached. It resets on the 1st.',
+    aiTooLong: 'This chat is long — tap New to start a fresh one.',
+    aiReadingInvoice: 'Reading invoice…', aiInvoiceT: 'Invoice', aiNoLines: 'No product lines found on this photo.',
+    aiNotMatched: 'not in your products', aiUnitCost: 'Cost/unit', aiShelf: 'Shelf price',
+    aiSavePrices: 'Save as supplier prices', aiReceive: 'Delivery arrived — add to stock', aiSetShelf: 'Set shelf prices',
+    aiPricesSaved: (n) => `${n} supplier price${n === 1 ? '' : 's'} saved ✔`,
+    aiShelfSaved: (n) => `${n} shelf price${n === 1 ? '' : 's'} updated ✔`,
+    aiConfirmShelf: (n, wh) => `Set ${n} shelf price${n === 1 ? '' : 's'} in ${wh}?`,
+    aiConfirmReceive: (n, wh) => `Add ${n} item${n === 1 ? '' : 's'} to stock in ${wh}?`,
+    aiPickSupplier: 'Which supplier is this invoice from?', aiExVat: 'ex VAT',
   },
   ps: {
     tagline: 'بارکوډ سکن کړئ. عکس، نرخ او موجودي — سملاسي وګورئ.',
@@ -142,6 +194,55 @@ const I18N = {
     sellNoPrice: (name) => `${name} دلته نرخ نلري — هېڅ ونه پلورل شو`,
     soldToast: (qty, name, left) => `${qty}× ${name} وپلورل شو — ${left} پاتې دي`,
     soldOutToast: (qty, name) => `${qty}× ${name} وپلورل شو — ختم شوی`,
+    navDeliv: 'سپارښتنې', deliveries: 'سپارښتنې',
+    lowStockBanner: (n) => `${n} توکي لږ پاتې دي`, orderNow: 'اوس یې وغواړئ ›',
+    newOrder: 'نوې غوښتنه', stockTake: 'د موجودي شمېرنه', suppliers: 'عرضه کوونکي', comparePrices: 'نرخونه پرتله کړئ',
+    orders: 'غوښتنې', noOrders: 'تر اوسه غوښتنه نشته. "نوې غوښتنه" کېکاږئ.',
+    stockTakes: 'شمېرنې', noStockTakes: 'تر اوسه شمېرنه نشته.',
+    st_draft: 'مسوده', st_sent: 'لېږل شوې', st_delivered: 'رسېدلې', st_cancelled: 'لغوه شوې',
+    itemsN: (n) => `${n} توکي`,
+    mySuppliers: 'زما عرضه کوونکي', noSuppliers: 'تر اوسه عرضه کوونکی نشته. خپل اضافه کړئ، یا لاندې د انګلستان عمده پلورونکی غوره کړئ.',
+    addSupplier: 'عرضه کوونکی اضافه کړئ', ukWholesalers: 'د انګلستان عمده پلورونکي', findNearMe: 'نږدې عمده پلورنځی ومومئ',
+    add: 'اضافه', added: 'اضافه شو ✔', openWebsite: 'ویب پاڼه', call: 'زنګ',
+    supplier: 'عرضه کوونکی', supName: 'د عرضه کوونکي نوم', branch: 'څانګه / سیمه', website: 'ویب پاڼه',
+    phone: 'تلیفون', whatsapp: 'د واټساپ شمېره', notes: 'یادښتونه',
+    deleteSupplier: 'عرضه کوونکی ړنګ کړئ', confirmDeleteSupplier: 'دا عرضه کوونکی او نرخونه یې ړنګ شي؟',
+    supplierPrices: 'د عرضه کوونکو نرخونه', supplierPricesHint: 'دا عرضه کوونکی تاسو ته څومره نرخ اخلي. که یې نه پلوري، خالي یې پرېږدئ.',
+    importPrices: 'د نرخونو CSV ننویستل', pricesCsvHint: 'د CSV کالمونه: barcode, price',
+    pricesImported: (n, bad) => `${n} نرخونه خوندي شول ✔${bad ? ` · ${bad} بارکوډونه ونه موندل شول` : ''}`,
+    cheapest: 'تر ټولو ارزان', noSupplierPrices: 'تر اوسه د عرضه کوونکو نرخونه نشته — په سپارښتنې › عرضه کوونکي کې یې اضافه کړئ.',
+    order: 'غوښتنه', chooseSupplier: 'عرضه کوونکی غوره کړئ…', deliverTo: 'چېرته ورسېږي', items: 'توکي',
+    addLowStock: 'لږ پاتې توکي اضافه کړئ', addItemPh: 'د اضافه کولو لپاره توکی ولټوئ…', noItems: 'تر اوسه توکي نشته', total: 'ټول',
+    saveDraft: 'مسوده خوندي کړئ', sendWhatsapp: 'په واټساپ ولېږئ', sendEmail: 'په بریښنالیک ولېږئ', shareOrder: 'غوښتنه شریکه / کاپي کړئ',
+    markDelivered: 'سامان راورسېد — موجودي ته یې اضافه کړئ', cancelOrder: 'غوښتنه لغوه کړئ', deleteOrder: 'غوښتنه ړنګه کړئ',
+    confirmDelivered: 'د دې غوښتنې ټول توکي موجودي ته اضافه شي؟', deliveredToast: (n) => `د ${n} توکو موجودي اضافه شوه ✔`,
+    needSupplier: 'لومړی عرضه کوونکی غوره کړئ', needItems: 'لږ تر لږه یو توکی اضافه کړئ',
+    confirmCancelOrder: 'دا غوښتنه لغوه شي؟', confirmDeleteOrder: 'دا غوښتنه ړنګه شي؟',
+    copied: 'غوښتنه کاپي شوه ✔ — په پیغام کې یې ولګوئ', noContactInfo: 'دې عرضه کوونکي ته د واټساپ شمېره یا بریښنالیک اضافه کړئ',
+    scanToCount: 'د شمېرلو لپاره سکن کړئ', countScanHint: 'هر توکی سکن کړئ ترڅو وشمېرل شي',
+    expected: 'اټکل شوې', counted: 'شمېرل شوي', addPhoto: 'عکس اضافه کړئ', photos: 'عکسونه',
+    finishStockTake: 'شمېرنه پای ته ورسوئ او خوندي یې کړئ',
+    confirmStockTake: (n) => `${n} شمېرل شوي توکي خوندي شي؟ موجودي به شمېرل شوو شمېرو ته بدله شي.`,
+    nothingCounted: 'لومړی لږ تر لږه یو توکی وشمېرئ', countedToast: (name, n) => `${name}: ${n} شمېرل شوي`,
+    stockTakeSaved: 'شمېرنه خوندي شوه ✔', clearCount: 'پاک کړئ', confirmClearCount: 'ټولې شمېرې او عکسونه پاک شي؟',
+    report: 'د شمېرنې راپور', matched: 'سم', over: 'زیات', short: 'کم',
+    downloadCsv: 'CSV ډاونلوډ کړئ', savePdf: 'د PDF په توګه خوندي / چاپ کړئ', by: 'لخوا', difference: 'توپیر',
+    navAi: 'مرستیال', aiNewChat: 'نوی', aiPlaceholder: 'په هره ژبه هر څه وپوښتئ…',
+    aiHello: 'ستاسو د دوکان مرستیال', aiIntro: 'د موجودي، پلور، نرخونو، VAT، د کارګرانو معاش یا اعلانونو په اړه وپوښتئ — په پښتو، دری، اردو، العربية یا English. د رسید لوستلو لپاره کامره کېکاږئ.',
+    aiS1: 'کوم توکي لږ پاتې دي؟', aiS2: 'په دې اونۍ کې پلور څنګه و؟',
+    aiS3: 'د ۲۴ قطیو یو کارټن £9.60 ex VAT دی. په څو یې وپلورم؟', aiS4: 'د اونۍ پای د تخفیف لپاره د فیسبوک پوسټ ولیکه',
+    aiCopy: 'کاپي', aiOpenOrder: 'مسوده غوښتنه پرانیزئ',
+    aiNotReady: 'مرستیال لا فعال شوی نه دی. د ScanStock مالک باید د AI کیلي اضافه کړي.',
+    aiLimit: 'د دې میاشتې د مرستیال حد پوره شو. د میاشتې په لومړۍ نېټه بیا پیلېږي.',
+    aiTooLong: 'دا خبرې اترې اوږدې دي — د نوي پیل لپاره "نوی" کېکاږئ.',
+    aiReadingInvoice: 'رسید لوستل کیږي…', aiInvoiceT: 'رسید', aiNoLines: 'په دې عکس کې د توکو کرښې ونه موندل شوې.',
+    aiNotMatched: 'ستاسو په توکو کې نشته', aiUnitCost: 'د یوه بیه', aiShelf: 'د پلور نرخ',
+    aiSavePrices: 'د عرضه کوونکي نرخونه خوندي کړئ', aiReceive: 'سامان راورسېد — موجودي ته یې اضافه کړئ', aiSetShelf: 'د پلور نرخونه وټاکئ',
+    aiPricesSaved: (n) => `${n} د عرضه کوونکي نرخونه خوندي شول ✔`,
+    aiShelfSaved: (n) => `${n} د پلور نرخونه تازه شول ✔`,
+    aiConfirmShelf: (n, wh) => `په ${wh} کې ${n} د پلور نرخونه وټاکل شي؟`,
+    aiConfirmReceive: (n, wh) => `په ${wh} کې ${n} توکي موجودي ته اضافه شي؟`,
+    aiPickSupplier: 'دا رسید د کوم عرضه کوونکي دی؟', aiExVat: 'ex VAT',
   },
 };
 const LANG_NAMES = { en: 'English', ps: 'پښتو' };
@@ -218,6 +319,10 @@ function showScreen(name) {
   if (name === 'admin') renderAdmin();
   if (name === 'keypad') { keypadValue = ''; renderKeypadDisplay(); }
   if (name === 'subscribe') renderSubscribe();
+  if (name === 'deliveries') renderDeliveries();
+  if (name === 'suppliers') renderSuppliers();
+  if (name === 'stocktake') renderStocktake();
+  if (name === 'assistant') renderAssistant();
   window.scrollTo(0, 0);
 }
 
@@ -318,6 +423,12 @@ async function route() {
     subscribeRealtime();
     if (enforceSubscription()) return;
     showScreen('home');
+    if (isOwner()) {
+      // supplier prices for the detail screen, low-stock data. If the Deliveries tables
+      // aren't migrated yet, hide the tabs that need them instead of showing errors.
+      loadDeliveries().then(() => { if (!delivAvailable) { delivAvailable = true; renderHome(); } })
+        .catch((e) => { if (isMissingTableError(e)) { delivAvailable = false; renderHome(); } });
+    }
   } catch (e) {
     busy(false);
     if (cacheLoad()) {
@@ -408,7 +519,11 @@ async function logout() {
   if (realtimeChannel) { sb.removeChannel(realtimeChannel); realtimeChannel = null; }
   await sb.auth.signOut();
   member = business = null; products = []; warehouses = []; stock = {}; members = [];
+  suppliers = []; supplierPrices = {}; orders = []; stocktakes = []; delivLoaded = false; stDraft = null;
   localStorage.removeItem('ss_cache');
+  localStorage.removeItem('ss_stocktake_draft');
+  localStorage.removeItem(AI_STORE);
+  aiHistory = []; aiView = [];
   showScreen('landing');
 }
 
@@ -426,6 +541,10 @@ function renderHome() {
   $('home-wh-name').textContent = w ? w.name : '—';
   $('home-wh-dot').style.background = w ? w.color : '#9AA3B5';
   $('nav-admin').style.display = isOwner() ? 'flex' : 'none';
+  $('nav-deliv').style.display = isOwner() && delivAvailable ? 'flex' : 'none';
+  $('nav-ai').style.display = isOwner() && delivAvailable ? 'flex' : 'none';
+  $('nav-deliv2').style.display = delivAvailable ? 'flex' : 'none';
+  $('nav-ai2').style.display = delivAvailable ? 'flex' : 'none';
   renderTrialBanner();
   renderHomeList();
 }
@@ -538,12 +657,14 @@ function showProduct(id) {
       </div>
       ${mainBox}
       ${otherRows ? `<div class="section-label">${t('otherWh')}</div><div class="other-wh-list">${otherRows}</div>` : ''}
+      ${supplierCompareHtml(p.id)}
     </div>`;
   body.querySelectorAll('[data-wh]').forEach((b) => (b.onclick = () => {
     currentWhId = b.dataset.wh;
     localStorage.setItem('ss_current_wh', currentWhId);
     showProduct(currentProductId);
   }));
+  body.querySelectorAll('[data-sup]').forEach((b) => (b.onclick = () => openSupplier(b.dataset.sup)));
   showScreen('detail');
 }
 
@@ -563,6 +684,7 @@ function buildKeypad() {
       if (k === 'GO') {
         if (!keypadValue) return;
         if (scanMode === 'sell') { handleSell(keypadValue); keypadValue = ''; renderKeypadDisplay(); return; }
+        if (scanMode === 'count') { handleCount(keypadValue); keypadValue = ''; renderKeypadDisplay(); return; }
         lookupBarcode(keypadValue);
         return;
       }
@@ -578,67 +700,112 @@ function renderKeypadDisplay() {
 }
 
 // ---------------- Scanner ----------------
+// Two decoders: the browser's native BarcodeDetector (fast, Android Chrome) and the
+// bundled ZXing (everything else, notably iPhone Safari). Two real bugs fixed here:
+//  1. ZXing's decodeFromVideoElementContinuously() waits for the video's 'playing'
+//     event, but we already called video.play() — so the event had fired and ZXing
+//     never started decoding. Camera showed, nothing ever scanned (all iPhones).
+//     We now run our own decode loop over reader.decode(video).
+//  2. Some browsers expose BarcodeDetector but can't decode retail barcodes with it
+//     (no ean_13 support, or detect() always returns []). We check supported formats,
+//     and start ZXing as well if the native detector hasn't found anything in 3s.
+const SCAN_FORMATS_NATIVE = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'];
+const SCAN_FORMATS_ZXING = [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E,
+  BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.ITF, BarcodeFormat.QR_CODE];
+const CONTINUOUS_MODES = ['sell', 'count'];
 let scanStream = null;
 let scanActive = false;
-let zxingReader = null;
+let scanSession = 0;      // bumps on every start/stop so stale loops exit
+let zxingSession = -1;
 let nativeDetector = null;
+let lastHit = { code: '', at: 0 };
+
+async function nativeFormats() {
+  if (!('BarcodeDetector' in window)) return null;
+  try {
+    const supported = await window.BarcodeDetector.getSupportedFormats();
+    const f = SCAN_FORMATS_NATIVE.filter((x) => supported.includes(x));
+    return f.includes('ean_13') ? f : null;
+  } catch (e) { return null; }
+}
 
 async function startScan(mode) {
   scanMode = mode;
-  scanReturnTo = mode === 'form' ? 'form' : 'home';
+  scanReturnTo = mode === 'form' ? 'form' : mode === 'count' ? 'stocktake' : 'home';
   $('scan-err').style.display = 'none';
-  $('sell-qty-bar').classList.toggle('show', mode === 'sell');
-  $('scan-hint').textContent = mode === 'sell' ? t('sellScanHint') : t('scanHint');
+  $('sell-qty-bar').classList.toggle('show', CONTINUOUS_MODES.includes(mode));
+  $('scan-hint').textContent = mode === 'sell' ? t('sellScanHint') : mode === 'count' ? t('countScanHint') : t('scanHint');
   showScreen('scan');
   const video = $('scan-video');
+  const session = ++scanSession;
+  lastHit = { code: '', at: 0 };
   try {
     scanStream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
       audio: false,
     });
+    if (session !== scanSession) { scanStream.getTracks().forEach((tr) => tr.stop()); return; } // closed while asking permission
     video.srcObject = scanStream;
     await video.play();
     scanActive = true;
-    if ('BarcodeDetector' in window) {
+    const formats = await nativeFormats();
+    if (formats) {
       try {
-        nativeDetector = nativeDetector || new window.BarcodeDetector({
-          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'],
-        });
-        nativeLoop(video);
+        nativeDetector = new window.BarcodeDetector({ formats });
+        nativeLoop(video, session);
+        setTimeout(() => { if (scanActive && session === scanSession && !lastHit.at) zxingLoop(video, session); }, 3000);
         return;
-      } catch (e) { /* fall back to ZXing */ }
+      } catch (e) { /* fall through to ZXing */ }
     }
-    zxingLoop(video);
+    zxingLoop(video, session);
   } catch (err) {
-    $('scan-err').style.display = 'flex';
+    if (session === scanSession) $('scan-err').style.display = 'flex';
   }
 }
-async function nativeLoop(video) {
-  while (scanActive) {
+async function nativeLoop(video, session) {
+  let failures = 0;
+  while (scanActive && session === scanSession) {
     try {
       const codes = await nativeDetector.detect(video);
-      if (codes.length && codes[0].rawValue) {
-        onScanResult(codes[0].rawValue);
-        if (scanMode !== 'sell') return; // lookup/form: one scan navigates away, so stop polling
-      }
-    } catch (e) { /* frame not ready */ }
-    await new Promise((r) => setTimeout(r, 180));
+      failures = 0;
+      if (codes.length && codes[0].rawValue) onScanResult(codes[0].rawValue);
+    } catch (e) {
+      if (++failures >= 5) { zxingLoop(video, session); return; } // native detector is broken here
+    }
+    await new Promise((r) => setTimeout(r, 160));
   }
 }
-function zxingLoop(video) {
-  zxingReader = zxingReader || new BrowserMultiFormatReader();
-  zxingReader.decodeFromVideoElementContinuously(video, (result) => {
-    if (result && scanActive) onScanResult(result.getText());
-  }).catch(() => { $('scan-err').style.display = 'flex'; });
+function zxingLoop(video, session) {
+  if (zxingSession === session) return; // already running for this scan
+  zxingSession = session;
+  const hints = new Map([[DecodeHintType.POSSIBLE_FORMATS, SCAN_FORMATS_ZXING], [DecodeHintType.TRY_HARDER, true]]);
+  const reader = new BrowserMultiFormatReader(hints); // fresh reader: its capture canvas is sized to this stream
+  const tick = () => {
+    if (!scanActive || session !== scanSession) return;
+    if (video.readyState >= 2 && video.videoWidth > 0) {
+      try {
+        const r = reader.decode(video);
+        if (r) onScanResult(r.getText());
+      } catch (e) { /* NotFound on most frames — keep going */ }
+    }
+    setTimeout(tick, 120);
+  };
+  tick();
 }
 function onScanResult(code) {
   if (!scanActive) return;
-  if (scanMode === 'sell') {
-    if (sellBusy) return; // ignore re-detections of the same code while a sale is in flight
+  code = String(code).trim();
+  if (CONTINUOUS_MODES.includes(scanMode)) {
+    // camera keeps seeing the same barcode for a while — one hit per item
+    const now = Date.now();
+    if (code === lastHit.code && now - lastHit.at < 1800) return;
+    if (scanMode === 'sell' && sellBusy) return;
+    lastHit = { code, at: now };
     if (navigator.vibrate) navigator.vibrate(80);
-    handleSell(code);
+    if (scanMode === 'sell') handleSell(code); else handleCount(code);
     return;
   }
+  lastHit = { code, at: Date.now() };
   stopScan();
   if (navigator.vibrate) navigator.vibrate(80);
   if (scanMode === 'form') { $('form-barcode').value = code; showScreen('form'); }
@@ -646,7 +813,7 @@ function onScanResult(code) {
 }
 function stopScan() {
   scanActive = false;
-  if (zxingReader) { try { zxingReader.stopContinuousDecode(); } catch (e) {} }
+  scanSession++;
   if (scanStream) { scanStream.getTracks().forEach((tr) => tr.stop()); scanStream = null; }
   $('scan-video').srcObject = null;
 }
@@ -1117,6 +1284,1069 @@ async function runImport() {
   }
 }
 
+// ================= DELIVERIES TAB (owner only) =================
+// Suppliers + their prices, purchase orders (send by WhatsApp/email, "delivery arrived"
+// adds stock via the ss_receive_order RPC) and photo stock takes (ss_submit_stocktake).
+const UK_WHOLESALERS = [
+  { name: 'Booker', website: 'https://www.booker.co.uk' },
+  { name: 'Bestway', website: 'https://www.bestwaywholesale.co.uk' },
+  { name: 'Costco UK', website: 'https://www.costco.co.uk' },
+  { name: 'JJ Foodservice', website: 'https://www.jjfoodservice.com' },
+  { name: 'Parfetts', website: 'https://www.parfetts.co.uk' },
+  { name: 'Dhamecha', website: 'https://www.dhamecha.com' },
+];
+const LOW_STOCK_AT = 5;      // matches stockClass(): <=5 shows as LOW
+const REORDER_UP_TO = 20;    // suggested qty tops stock back up to this
+const ST_BUCKET = 'ss-stocktake-photos';
+
+let suppliers = [];
+let supplierPrices = {};     // `${supplier_id}|${product_id}` -> price
+let orders = [];             // ss_orders rows, each with .items [{product_id, qty, unit_price}]
+let stocktakes = [];
+let delivLoaded = false;
+let delivAvailable = true;   // false while the Deliveries tables don't exist on the server yet
+// PostgREST "table not in schema cache" / Postgres "relation does not exist"
+const isMissingTableError = (e) => ['PGRST205', 'PGRST202', '42P01', '42883'].includes(e?.code);
+let editingSupplierId = null;
+let editingOrder = null;     // { id, supplier_id, warehouse_id, status, notes, items: [] }
+let stDraft = null;          // stock take in progress: { whId, counts: {pid: n}, notes, photos: [dataUrl] }
+
+const spKey = (s, p) => `${s}|${p}`;
+const getSupplier = (id) => suppliers.find((s) => s.id === id);
+const fmtDate = (iso) => {
+  try { return new Date(iso).toLocaleString(lang === 'ps' ? 'ps-AF' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  catch (e) { return String(iso).slice(0, 16).replace('T', ' '); }
+};
+const safeUrl = (u) => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; return u; };
+// UK numbers: "07700 900123" -> "447700900123" for wa.me links
+function waNumber(raw) {
+  let d = String(raw || '').replace(/[^\d+]/g, '');
+  if (d.startsWith('+')) d = d.slice(1);
+  else if (d.startsWith('00')) d = d.slice(2);
+  else if (d.startsWith('0')) d = '44' + d.slice(1);
+  return d.replace(/\D/g, '');
+}
+function downloadFile(name, text, type = 'text/csv') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function downscaleImage(file, max = 1280, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+// PostgREST caps responses at 1000 rows; supplier prices can exceed that.
+async function fetchAllRows(build) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await build().range(from, from + 999);
+    if (error) throw error;
+    out.push(...data);
+    if (data.length < 1000) return out;
+  }
+}
+
+async function loadDeliveries() {
+  if (!isOwner() || !business) return;
+  const bid = business.id;
+  const [supQ, sp, ordQ, stQ] = await Promise.all([
+    sb.from('ss_suppliers').select('*').eq('business_id', bid).order('name'),
+    fetchAllRows(() => sb.from('ss_supplier_prices').select('supplier_id,product_id,price').eq('business_id', bid)),
+    sb.from('ss_orders').select('*, ss_order_items(product_id,qty,unit_price)').eq('business_id', bid).order('created_at', { ascending: false }).limit(50),
+    sb.from('ss_stocktakes').select('*, ss_stocktake_lines(count)').eq('business_id', bid).order('created_at', { ascending: false }).limit(30),
+  ]);
+  for (const q of [supQ, ordQ, stQ]) if (q.error) throw q.error;
+  suppliers = supQ.data || [];
+  supplierPrices = {};
+  for (const r of sp) supplierPrices[spKey(r.supplier_id, r.product_id)] = Number(r.price);
+  orders = (ordQ.data || []).map((o) => ({ ...o, items: o.ss_order_items || [] }));
+  stocktakes = (stQ.data || []).map((s) => ({ ...s, lineCount: s.ss_stocktake_lines?.[0]?.count ?? 0 }));
+  delivLoaded = true;
+}
+
+function lowStockItems(whId) {
+  const out = [];
+  for (const p of products) {
+    const e = stock[stKey(p.id, whId)];
+    if (e && e.price != null && e.stock <= LOW_STOCK_AT) out.push({ product: p, stock: e.stock });
+  }
+  return out;
+}
+function supplierPricesFor(productId) {
+  return suppliers
+    .map((s) => ({ supplier: s, price: supplierPrices[spKey(s.id, productId)] }))
+    .filter((x) => x.price != null)
+    .sort((a, b) => a.price - b.price);
+}
+const orderTotal = (o) => o.items.reduce((sum, i) => sum + (i.unit_price != null ? Math.round(i.unit_price * 100) * i.qty : 0), 0) / 100;
+
+// ---------- Deliveries home ----------
+async function openDeliveries() {
+  if (!isOwner()) return;
+  showScreen('deliveries');
+  if (!delivLoaded) {
+    busy(true);
+    try { await loadDeliveries(); } catch (e) { toast(e.message || t('errGeneric')); }
+    busy(false);
+  } else {
+    loadDeliveries().then(renderDeliveries).catch(() => {});
+  }
+  renderDeliveries();
+}
+function renderDeliveries() {
+  const low = lowStockItems(currentWhId);
+  const banner = $('deliv-low');
+  banner.style.display = low.length ? 'flex' : 'none';
+  $('deliv-low-text').textContent = t('lowStockBanner', low.length);
+  const ol = $('deliv-orders');
+  ol.innerHTML = orders.length ? '' : `<div class="empty-mini">${t('noOrders')}</div>`;
+  for (const o of orders) {
+    const s = getSupplier(o.supplier_id);
+    const w = getWh(o.warehouse_id);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'admin-row';
+    b.innerHTML = `
+      <div class="mini-ph">${ICON('truck')}</div>
+      <div class="grow">
+        <div class="name">${esc(s ? s.name : '—')}</div>
+        <div class="sub">${w ? `<span class="dot" style="background:${w.color}"></span>${esc(w.name)} · ` : ''}${t('itemsN', o.items.length)}${orderTotal(o) ? ' · ' + money(orderTotal(o)) : ''}</div>
+        <div class="sub">${fmtDate(o.created_at)}</div>
+      </div>
+      <span class="status-chip st-${o.status}">${t('st_' + o.status)}</span>`;
+    b.onclick = () => openOrder(o.id);
+    ol.appendChild(b);
+  }
+  const sl = $('deliv-stocktakes');
+  sl.innerHTML = stocktakes.length ? '' : `<div class="empty-mini">${t('noStockTakes')}</div>`;
+  for (const s of stocktakes) {
+    const w = getWh(s.warehouse_id);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'admin-row';
+    b.innerHTML = `
+      <div class="mini-ph">${ICON('clipboard')}</div>
+      <div class="grow">
+        <div class="name">${w ? `<span class="dot" style="background:${w.color}"></span>${esc(w.name)}` : '—'}</div>
+        <div class="sub">${fmtDate(s.created_at)} · ${t('itemsN', s.lineCount)}${s.photo_paths?.length ? ` · ${s.photo_paths.length} ${ICON('image')}` : ''}</div>
+      </div>
+      <span class="chev">›</span>`;
+    b.onclick = () => openStocktakeReport(s.id);
+    sl.appendChild(b);
+  }
+}
+
+// ---------- Suppliers ----------
+function openSuppliers() { showScreen('suppliers'); }
+function contactButtons(s) {
+  const parts = [];
+  if (s.website) parts.push(`<a class="chip-btn" href="${esc(safeUrl(s.website))}" target="_blank" rel="noopener">${ICON('link')}<span>${t('openWebsite')}</span></a>`);
+  if (s.phone) parts.push(`<a class="chip-btn" href="tel:${esc(String(s.phone).replace(/[^\d+]/g, ''))}">${ICON('phone')}<span>${t('call')}</span></a>`);
+  if (s.whatsapp) parts.push(`<a class="chip-btn wa" href="https://wa.me/${waNumber(s.whatsapp)}" target="_blank" rel="noopener">${ICON('chat')}<span>WhatsApp</span></a>`);
+  if (s.email) parts.push(`<a class="chip-btn" href="mailto:${esc(s.email)}">${ICON('mail')}<span>Email</span></a>`);
+  return parts.join('');
+}
+function renderSuppliers() {
+  const list = $('suppliers-list');
+  list.innerHTML = suppliers.length ? '' : `<div class="empty-mini">${t('noSuppliers')}</div>`;
+  for (const s of suppliers) {
+    const priced = products.filter((p) => supplierPrices[spKey(s.id, p.id)] != null).length;
+    const card = document.createElement('div');
+    card.className = 'sup-card';
+    card.innerHTML = `
+      <button type="button" class="sup-head">
+        <div class="mini-ph">${ICON('store')}</div>
+        <div class="grow">
+          <div class="name">${esc(s.name)}</div>
+          <div class="sub">${s.branch ? esc(s.branch) + ' · ' : ''}${priced}/${products.length} ${t('price').toLowerCase()}</div>
+        </div>
+        <span class="chev">›</span>
+      </button>
+      <div class="chip-row">${contactButtons(s)}</div>`;
+    card.querySelector('.sup-head').onclick = () => openSupplier(s.id);
+    list.appendChild(card);
+  }
+  const dir = $('wholesaler-list');
+  dir.innerHTML = '';
+  for (const w of UK_WHOLESALERS) {
+    const have = suppliers.some((s) => s.name.trim().toLowerCase() === w.name.toLowerCase());
+    const row = document.createElement('div');
+    row.className = 'wh-row';
+    row.innerHTML = `
+      <div class="grow"><div class="wname">${esc(w.name)}</div>
+        <a class="link-sm" href="${esc(w.website)}" target="_blank" rel="noopener">${esc(w.website.replace(/^https:\/\/(www\.)?/, ''))} ${ICON('link')}</a></div>`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = have ? 'pill-btn done' : 'pill-btn';
+    btn.innerHTML = have ? t('added') : `${ICON('plus')} ${t('add')}`;
+    btn.disabled = have;
+    btn.onclick = () => addSupplierQuick(w);
+    row.appendChild(btn);
+    dir.appendChild(row);
+  }
+}
+async function addSupplierQuick(w) {
+  if (enforceSubscription()) return;
+  busy(true);
+  const { data, error } = await sb.from('ss_suppliers').insert({ business_id: business.id, name: w.name, website: w.website }).select().single();
+  busy(false);
+  if (error) { toast(error.message); return; }
+  suppliers.push(data);
+  suppliers.sort((a, b) => a.name.localeCompare(b.name));
+  toast(t('added'));
+  openSupplier(data.id); // straight to adding branch/phone + prices
+}
+function openSupplier(id) {
+  if (enforceSubscription()) return;
+  editingSupplierId = id || null;
+  const s = id ? getSupplier(id) : {};
+  $('supplier-title').textContent = id ? s.name : t('addSupplier');
+  for (const f of ['name', 'branch', 'website', 'phone', 'whatsapp', 'email', 'notes']) $('sup-' + f).value = s[f] || '';
+  $('sup-contact').innerHTML = id ? contactButtons(s) : '';
+  $('sup-delete').style.display = id ? 'flex' : 'none';
+  $('sup-prices-wrap').style.display = id ? 'flex' : 'none';
+  $('sup-price-search').value = '';
+  $('sup-import-summary').textContent = '';
+  renderSupplierPrices();
+  showScreen('supplier');
+}
+function renderSupplierPrices() {
+  const list = $('sup-price-list');
+  list.innerHTML = '';
+  if (!editingSupplierId) return;
+  const q = $('sup-price-search').value.trim().toLowerCase();
+  for (const p of products) {
+    if (q && !p.name.toLowerCase().includes(q) && !p.barcode.includes(q)) continue;
+    const v = supplierPrices[spKey(editingSupplierId, p.id)];
+    const row = document.createElement('div');
+    row.className = 'wh-price-row';
+    row.dataset.pid = p.id;
+    row.innerHTML = `
+      ${p.photo_url ? `<img class="tiny-thumb" loading="lazy" src="${esc(p.photo_url)}" alt="">` : `<span class="tiny-thumb ph">${ICON('box')}</span>`}
+      <span class="wname">${esc(p.name)}<span class="sub-bc">${esc(p.barcode)}</span></span>
+      <input class="price-in sp-in" inputmode="decimal" placeholder="—" value="${v != null ? v : ''}">`;
+    list.appendChild(row);
+  }
+}
+async function saveSupplier() {
+  const rec = {};
+  for (const f of ['name', 'branch', 'website', 'phone', 'whatsapp', 'email', 'notes']) rec[f] = $('sup-' + f).value.trim() || null;
+  if (!rec.name) { toast(t('needName')); return; }
+  busy(true);
+  try {
+    let id = editingSupplierId;
+    if (id) {
+      const { error } = await sb.from('ss_suppliers').update(rec).eq('id', id);
+      if (error) throw error;
+    } else {
+      const { data, error } = await sb.from('ss_suppliers').insert({ ...rec, business_id: business.id }).select().single();
+      if (error) throw error;
+      id = data.id;
+    }
+    // price changes (only rows whose value differs from what we have)
+    const upserts = [];
+    const deletes = [];
+    document.querySelectorAll('#sup-price-list .wh-price-row').forEach((row) => {
+      const raw = row.querySelector('.sp-in').value.trim().replace(',', '.').replace(/^£/, '');
+      const pid = row.dataset.pid;
+      const old = supplierPrices[spKey(id, pid)];
+      if (raw === '') { if (old != null) deletes.push(pid); return; }
+      const n = parseFloat(raw);
+      if (!isNaN(n) && n >= 0 && n !== old) upserts.push({ supplier_id: id, product_id: pid, business_id: business.id, price: n, updated_at: new Date().toISOString() });
+    });
+    for (const c of chunk(upserts, 300)) {
+      const { error } = await sb.from('ss_supplier_prices').upsert(c, { onConflict: 'supplier_id,product_id' });
+      if (error) throw error;
+    }
+    if (deletes.length) {
+      const { error } = await sb.from('ss_supplier_prices').delete().eq('supplier_id', id).in('product_id', deletes);
+      if (error) throw error;
+    }
+    await loadDeliveries();
+    busy(false);
+    toast(t('saved'));
+    if (!editingSupplierId) openSupplier(id); // new supplier: now show the prices section
+    else showScreen('suppliers');
+  } catch (e) {
+    busy(false);
+    toast(e.message || t('errGeneric'));
+  }
+}
+async function deleteSupplier() {
+  if (!editingSupplierId || !confirm(t('confirmDeleteSupplier'))) return;
+  busy(true);
+  const { error } = await sb.from('ss_suppliers').delete().eq('id', editingSupplierId);
+  busy(false);
+  if (error) { toast(error.message); return; }
+  suppliers = suppliers.filter((s) => s.id !== editingSupplierId);
+  for (const k of Object.keys(supplierPrices)) if (k.startsWith(editingSupplierId + '|')) delete supplierPrices[k];
+  showScreen('suppliers');
+}
+function onSupplierPricesCsv(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file || !editingSupplierId) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const rows = parseCsvText(String(reader.result)).filter((r) => r.some((c) => c.trim() !== ''));
+    if (!rows.length) { toast(t('noValidRows')); return; }
+    const header = rows[0].map((h) => h.trim().toLowerCase());
+    const bi = header.indexOf('barcode');
+    const pi = header.indexOf('price');
+    if (bi < 0 || pi < 0) { toast(t('pricesCsvHint'), 4000); return; }
+    const byBarcode = new Map(products.map((p) => [p.barcode, p]));
+    const upserts = new Map();
+    let bad = 0;
+    for (const r of rows.slice(1)) {
+      const p = byBarcode.get((r[bi] || '').trim());
+      const n = parseFloat((r[pi] || '').trim().replace(',', '.').replace(/^£/, ''));
+      if (!p || isNaN(n) || n < 0) { bad++; continue; }
+      upserts.set(p.id, { supplier_id: editingSupplierId, product_id: p.id, business_id: business.id, price: n, updated_at: new Date().toISOString() });
+    }
+    busy(true);
+    try {
+      for (const c of chunk([...upserts.values()], 300)) {
+        const { error } = await sb.from('ss_supplier_prices').upsert(c, { onConflict: 'supplier_id,product_id' });
+        if (error) throw error;
+      }
+      await loadDeliveries();
+      busy(false);
+      $('sup-import-summary').textContent = t('pricesImported', upserts.size, bad);
+      renderSupplierPrices();
+    } catch (e) { busy(false); toast(e.message || t('errGeneric')); }
+  };
+  reader.readAsText(file);
+}
+
+// ---------- Price comparison (shown on the product detail screen for owners) ----------
+function supplierCompareHtml(productId) {
+  if (!isOwner() || !delivLoaded) return '';
+  const rows = supplierPricesFor(productId);
+  if (!rows.length) return `<div class="section-label">${t('supplierPrices')}</div><div class="empty-mini">${t('noSupplierPrices')}</div>`;
+  return `<div class="section-label">${t('supplierPrices')}</div>
+    <div class="other-wh-list">${rows.map((r, i) => `
+      <button type="button" class="wh-row" data-sup="${r.supplier.id}">
+        <span class="sup-ico">${ICON('store')}</span>
+        <div class="grow"><div class="wname">${esc(r.supplier.name)}</div>${r.supplier.branch ? `<div class="sub-bc">${esc(r.supplier.branch)}</div>` : ''}</div>
+        <div style="text-align:end"><div class="wprice">${money(r.price)}</div>${i === 0 && rows.length > 1 ? `<span class="stock-chip stock-ok">${t('cheapest')}</span>` : ''}</div>
+      </button>`).join('')}</div>`;
+}
+
+// ---------- Orders ----------
+function newOrder({ prefillLow = false } = {}) {
+  if (enforceSubscription()) return;
+  const whId = currentWhId || warehouses[0]?.id;
+  editingOrder = { id: null, supplier_id: suppliers.length === 1 ? suppliers[0].id : '', warehouse_id: whId, status: 'draft', notes: '', items: [] };
+  if (prefillLow) addLowStockToOrder(false);
+  renderOrder();
+  showScreen('order');
+}
+function openOrder(id) {
+  const o = orders.find((x) => x.id === id);
+  if (!o) return;
+  editingOrder = { ...o, items: o.items.map((i) => ({ ...i })) };
+  renderOrder();
+  showScreen('order');
+}
+const orderEditable = () => editingOrder && ['draft', 'sent'].includes(editingOrder.status);
+function priceForOrderItem(pid) {
+  const v = editingOrder.supplier_id ? supplierPrices[spKey(editingOrder.supplier_id, pid)] : undefined;
+  return v != null ? v : null;
+}
+function addItemToOrder(pid, qty = 1) {
+  const ex = editingOrder.items.find((i) => i.product_id === pid);
+  if (ex) ex.qty += qty;
+  else editingOrder.items.push({ product_id: pid, qty, unit_price: priceForOrderItem(pid) });
+}
+function addLowStockToOrder(rerender = true) {
+  for (const { product, stock: s } of lowStockItems(editingOrder.warehouse_id)) {
+    if (!editingOrder.items.some((i) => i.product_id === product.id)) addItemToOrder(product.id, Math.max(1, REORDER_UP_TO - Math.max(0, s)));
+  }
+  if (rerender) renderOrder();
+}
+function renderOrder() {
+  const o = editingOrder;
+  const editable = orderEditable();
+  $('order-status').className = `status-chip st-${o.status}`;
+  $('order-status').textContent = t('st_' + o.status);
+  const supSel = $('order-supplier');
+  supSel.innerHTML = `<option value="">${esc(t('chooseSupplier'))}</option>` +
+    suppliers.map((s) => `<option value="${s.id}" ${s.id === o.supplier_id ? 'selected' : ''}>${esc(s.name)}${s.branch ? ' — ' + esc(s.branch) : ''}</option>`).join('');
+  supSel.disabled = !editable;
+  const whSel = $('order-wh');
+  whSel.innerHTML = warehouses.map((w) => `<option value="${w.id}" ${w.id === o.warehouse_id ? 'selected' : ''}>${esc(w.name)}</option>`).join('');
+  whSel.disabled = !editable;
+  $('order-notes').value = o.notes || '';
+  $('order-notes').disabled = !editable;
+  const list = $('order-items');
+  list.innerHTML = o.items.length ? '' : `<div class="empty-mini">${t('noItems')}</div>`;
+  o.items.forEach((it, idx) => {
+    const p = products.find((x) => x.id === it.product_id);
+    const e = stock[stKey(it.product_id, o.warehouse_id)];
+    const row = document.createElement('div');
+    row.className = 'order-row';
+    row.innerHTML = `
+      ${p?.photo_url ? `<img class="tiny-thumb" loading="lazy" src="${esc(p.photo_url)}" alt="">` : `<span class="tiny-thumb ph">${ICON('box')}</span>`}
+      <div class="grow">
+        <div class="name">${esc(p ? p.name : '—')}</div>
+        <div class="sub-bc">${it.unit_price != null ? money(it.unit_price) + ' · ' : ''}${t('stock')}: ${e ? e.stock : 0}</div>
+      </div>
+      <div class="qty-step">
+        ${editable ? `<button type="button" data-act="minus">${ICON('minus')}</button>` : ''}
+        <input class="qty-in" inputmode="numeric" value="${it.qty}" ${editable ? '' : 'disabled'}>
+        ${editable ? `<button type="button" data-act="plus">${ICON('plus')}</button>` : ''}
+      </div>
+      ${editable ? `<button type="button" class="icon-only" data-act="del">${ICON('close')}</button>` : ''}`;
+    row.querySelector('.qty-in').onchange = (ev) => { it.qty = Math.max(1, parseInt(ev.target.value, 10) || 1); renderOrder(); };
+    row.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => {
+      if (b.dataset.act === 'minus') it.qty = Math.max(1, it.qty - 1);
+      if (b.dataset.act === 'plus') it.qty += 1;
+      if (b.dataset.act === 'del') o.items.splice(idx, 1);
+      renderOrder();
+    }));
+    list.appendChild(row);
+  });
+  $('order-total').textContent = money(orderTotal(o));
+  $('order-add-wrap').style.display = editable ? 'flex' : 'none';
+  $('order-add-results').innerHTML = '';
+  $('order-add-search').value = '';
+  const s = getSupplier(o.supplier_id);
+  $('order-save').style.display = editable ? 'flex' : 'none';
+  $('order-wa').style.display = editable && s?.whatsapp ? 'flex' : 'none';
+  $('order-email').style.display = editable && s?.email ? 'flex' : 'none';
+  $('order-share').style.display = editable ? 'flex' : 'none';
+  $('order-delivered').style.display = editable && o.items.length ? 'flex' : 'none';
+  $('order-cancel').style.display = editable && o.id ? 'flex' : 'none';
+  $('order-delete').style.display = o.id && ['draft', 'cancelled'].includes(o.status) ? 'flex' : 'none';
+}
+function renderOrderSearch() {
+  const q = $('order-add-search').value.trim().toLowerCase();
+  const box = $('order-add-results');
+  box.innerHTML = '';
+  if (!q) return;
+  for (const p of products.filter((p) => p.name.toLowerCase().includes(q) || p.barcode.includes(q)).slice(0, 6)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'search-hit';
+    const sp = priceForOrderItem(p.id);
+    b.innerHTML = `${ICON('plus')}<span class="grow">${esc(p.name)}</span>${sp != null ? `<span class="sub-bc">${money(sp)}</span>` : ''}`;
+    b.onclick = () => { addItemToOrder(p.id); renderOrder(); };
+    box.appendChild(b);
+  }
+}
+function readOrderForm() {
+  const o = editingOrder;
+  const newSup = $('order-supplier').value || '';
+  if (newSup !== o.supplier_id) {
+    o.supplier_id = newSup;
+    for (const it of o.items) it.unit_price = priceForOrderItem(it.product_id);
+  }
+  o.warehouse_id = $('order-wh').value || o.warehouse_id;
+  o.notes = $('order-notes').value.trim();
+}
+async function persistOrder(extra = {}) {
+  readOrderForm();
+  const o = editingOrder;
+  if (!o.supplier_id) throw new Error(t('needSupplier'));
+  if (!o.items.length) throw new Error(t('needItems'));
+  const fields = { supplier_id: o.supplier_id, warehouse_id: o.warehouse_id, notes: o.notes || null, ...extra };
+  let id = o.id;
+  if (!id) {
+    const { data, error } = await sb.from('ss_orders').insert({ ...fields, business_id: business.id, created_by: member.id }).select().single();
+    if (error) throw error;
+    id = data.id;
+  } else {
+    const { error } = await sb.from('ss_orders').update(fields).eq('id', id);
+    if (error) throw error;
+    const { error: delErr } = await sb.from('ss_order_items').delete().eq('order_id', id);
+    if (delErr) throw delErr;
+  }
+  const { error: itErr } = await sb.from('ss_order_items').insert(o.items.map((i) => ({
+    order_id: id, business_id: business.id, product_id: i.product_id, qty: i.qty, unit_price: i.unit_price,
+  })));
+  if (itErr) throw itErr;
+  Object.assign(o, extra, { id });
+  await loadDeliveries();
+  return id;
+}
+function orderMessage() {
+  const o = editingOrder;
+  const en = I18N.en; // suppliers get the order in English
+  const w = getWh(o.warehouse_id);
+  const lines = o.items.map((i) => {
+    const p = products.find((x) => x.id === i.product_id);
+    return `${i.qty} x ${p ? p.name : '?'}${p ? ` (barcode ${p.barcode})` : ''}`;
+  });
+  return [en.orderMsgTitle(business.name), w ? en.orderMsgDeliver(w.name) : '', '', ...lines, o.notes ? `\n${o.notes}` : '', '', en.orderMsgThanks]
+    .filter((l, i, arr) => !(l === '' && arr[i - 1] === '')).join('\n').trim();
+}
+async function saveOrderDraft() {
+  busy(true);
+  try { await persistOrder(); busy(false); toast(t('saved')); renderOrder(); }
+  catch (e) { busy(false); toast(e.message || t('errGeneric')); }
+}
+async function sendOrder(via) {
+  readOrderForm();
+  const o = editingOrder;
+  if (!o.supplier_id) { toast(t('needSupplier')); return; }
+  if (!o.items.length) { toast(t('needItems')); return; }
+  const s = getSupplier(o.supplier_id);
+  const msg = orderMessage();
+  // Anything that needs the user's tap (new window, share sheet, clipboard) must start
+  // before the first await, or Safari blocks it. Saving happens after.
+  let win = null;
+  if (via === 'wa') win = window.open('', '_blank');
+  else if (via === 'share') {
+    if (navigator.share) navigator.share({ text: msg }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast(t('copied'), 3500)).catch(() => {});
+  }
+  busy(true);
+  try {
+    await persistOrder({ status: 'sent', sent_at: new Date().toISOString() });
+    busy(false);
+    if (via === 'wa') {
+      const url = `https://wa.me/${waNumber(s.whatsapp)}?text=${encodeURIComponent(msg)}`;
+      if (win) win.location.href = url; else location.href = url;
+    } else if (via === 'email') {
+      location.href = `mailto:${encodeURIComponent(s.email)}?subject=${encodeURIComponent(I18N.en.orderMsgTitle(business.name))}&body=${encodeURIComponent(msg)}`;
+    }
+    renderOrder();
+  } catch (e) {
+    busy(false);
+    if (win) win.close();
+    toast(e.message || t('errGeneric'));
+  }
+}
+async function markOrderDelivered() {
+  if (!confirm(t('confirmDelivered'))) return;
+  busy(true);
+  try {
+    const id = await persistOrder();
+    const { data, error } = await sb.rpc('ss_receive_order', { p_order_id: id });
+    if (error) throw error;
+    await loadAll();
+    await loadDeliveries();
+    busy(false);
+    toast(t('deliveredToast', typeof data === 'number' ? data : editingOrder.items.length), 3500);
+    openOrder(id);
+  } catch (e) {
+    busy(false);
+    toast(e.message || t('errGeneric'));
+  }
+}
+async function cancelOrder() {
+  if (!editingOrder.id || !confirm(t('confirmCancelOrder'))) return;
+  busy(true);
+  const { error } = await sb.from('ss_orders').update({ status: 'cancelled' }).eq('id', editingOrder.id);
+  if (!error) await loadDeliveries().catch(() => {});
+  busy(false);
+  if (error) { toast(error.message); return; }
+  openOrder(editingOrder.id);
+}
+async function deleteOrder() {
+  if (!editingOrder.id || !confirm(t('confirmDeleteOrder'))) return;
+  busy(true);
+  const { error } = await sb.from('ss_orders').delete().eq('id', editingOrder.id);
+  busy(false);
+  if (error) { toast(error.message); return; }
+  orders = orders.filter((o) => o.id !== editingOrder.id);
+  openDeliveries();
+}
+
+// ---------- Stock take ----------
+function stDraftSave() {
+  try { localStorage.setItem('ss_stocktake_draft', JSON.stringify({ whId: stDraft.whId, counts: stDraft.counts, notes: stDraft.notes })); } catch (e) {}
+}
+function openStocktake() {
+  if (enforceSubscription()) return;
+  const whId = currentWhId || warehouses[0]?.id;
+  if (!stDraft || stDraft.whId !== whId) {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('ss_stocktake_draft')); } catch (e) {}
+    stDraft = saved && saved.whId === whId ? { photos: [], ...saved } : { whId, counts: {}, notes: '', photos: [] };
+  }
+  $('st-search').value = '';
+  showScreen('stocktake');
+}
+function handleCount(code) {
+  const p = products.find((x) => x.barcode === String(code).trim());
+  if (!p) { toast(`${t('notFoundTitle')}: ${code}`); return; }
+  stDraft.counts[p.id] = (Number(stDraft.counts[p.id]) || 0) + sellQty;
+  stDraftSave();
+  toast(t('countedToast', p.name, stDraft.counts[p.id]));
+  sellQty = 1;
+  updateSellQtyUI();
+}
+function renderStocktake() {
+  if (!stDraft) return;
+  const w = getWh(stDraft.whId);
+  $('st-wh-name').textContent = w ? w.name : '—';
+  $('st-wh-dot').style.background = w ? w.color : '#9AA3B5';
+  $('st-notes').value = stDraft.notes || '';
+  const ph = $('st-photos');
+  ph.innerHTML = '';
+  stDraft.photos.forEach((src, i) => {
+    const d = document.createElement('div');
+    d.className = 'st-photo';
+    d.innerHTML = `<img src="${src}" alt=""><button type="button">${ICON('close')}</button>`;
+    d.querySelector('button').onclick = () => { stDraft.photos.splice(i, 1); renderStocktake(); };
+    ph.appendChild(d);
+  });
+  const q = $('st-search').value.trim().toLowerCase();
+  const list = $('st-list');
+  list.innerHTML = '';
+  let countedN = 0;
+  for (const p of products) {
+    const c = stDraft.counts[p.id];
+    if (c !== undefined && c !== '') countedN++;
+    if (q && !p.name.toLowerCase().includes(q) && !p.barcode.includes(q)) continue;
+    const exp = stock[stKey(p.id, stDraft.whId)]?.stock ?? 0;
+    const has = c !== undefined && c !== '';
+    const diff = has ? Number(c) - exp : 0;
+    const row = document.createElement('div');
+    row.className = 'order-row' + (has ? ' counted' : '');
+    row.innerHTML = `
+      ${p.photo_url ? `<img class="tiny-thumb" loading="lazy" src="${esc(p.photo_url)}" alt="">` : `<span class="tiny-thumb ph">${ICON('box')}</span>`}
+      <div class="grow">
+        <div class="name">${esc(p.name)}</div>
+        <div class="sub-bc">${t('expected')}: ${exp}${has && diff !== 0 ? ` · <b class="${diff > 0 ? 'diff-over' : 'diff-short'}">${diff > 0 ? '+' : ''}${diff}</b>` : has ? ` · <b class="diff-ok">${ICON('check')}</b>` : ''}</div>
+      </div>
+      <input class="qty-in count-in" inputmode="numeric" placeholder="—" value="${has ? c : ''}">`;
+    row.querySelector('.count-in').onchange = (ev) => {
+      const v = ev.target.value.trim();
+      if (v === '') delete stDraft.counts[p.id];
+      else stDraft.counts[p.id] = Math.max(0, parseInt(v, 10) || 0);
+      stDraftSave();
+      renderStocktake();
+    };
+    list.appendChild(row);
+  }
+  $('st-progress').textContent = `${countedN} / ${products.length}`;
+}
+async function onStocktakePhotos(ev) {
+  const files = [...(ev.target.files || [])];
+  ev.target.value = '';
+  for (const f of files) {
+    if (stDraft.photos.length >= 30) break;
+    try { stDraft.photos.push(await downscaleImage(f)); } catch (e) {}
+  }
+  renderStocktake();
+}
+function clearStocktake() {
+  if (!confirm(t('confirmClearCount'))) return;
+  stDraft = { whId: stDraft.whId, counts: {}, notes: '', photos: [] };
+  stDraftSave();
+  renderStocktake();
+}
+async function submitStocktake() {
+  stDraft.notes = $('st-notes').value.trim();
+  const lines = Object.entries(stDraft.counts)
+    .filter(([pid, v]) => v !== '' && v != null && products.some((p) => p.id === pid))
+    .map(([product_id, counted]) => ({ product_id, counted: Number(counted) }));
+  if (!lines.length) { toast(t('nothingCounted')); return; }
+  if (!confirm(t('confirmStockTake', lines.length))) return;
+  busy(true);
+  try {
+    const paths = [];
+    for (const src of stDraft.photos) {
+      const path = `${business.id}/${crypto.randomUUID()}.jpg`;
+      const blob = await (await fetch(src)).blob();
+      const { error } = await sb.storage.from(ST_BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      paths.push(path);
+    }
+    const { data: id, error } = await sb.rpc('ss_submit_stocktake', {
+      p_warehouse_id: stDraft.whId, p_lines: lines, p_notes: stDraft.notes || null, p_photo_paths: paths,
+    });
+    if (error) throw error;
+    stDraft = null;
+    try { localStorage.removeItem('ss_stocktake_draft'); } catch (e) {}
+    await loadAll();
+    await loadDeliveries();
+    busy(false);
+    toast(t('stockTakeSaved'));
+    await openStocktakeReport(id);
+  } catch (e) {
+    busy(false);
+    toast(e.message || t('errGeneric'));
+  }
+}
+let reportData = null;
+async function openStocktakeReport(id) {
+  busy(true);
+  try {
+    let s = stocktakes.find((x) => x.id === id);
+    if (!s) {
+      const { data, error } = await sb.from('ss_stocktakes').select('*').eq('id', id).single();
+      if (error) throw error;
+      s = data;
+    }
+    const { data: lines, error } = await sb.from('ss_stocktake_lines').select('product_id,expected,counted').eq('stocktake_id', id);
+    if (error) throw error;
+    let photoUrls = [];
+    if (s.photo_paths?.length) {
+      const { data: signed } = await sb.storage.from(ST_BUCKET).createSignedUrls(s.photo_paths, 3600);
+      photoUrls = (signed || []).map((x) => x.signedUrl).filter(Boolean);
+    }
+    reportData = { s, lines: lines || [], photoUrls };
+    busy(false);
+    renderStocktakeReport();
+    showScreen('streport');
+  } catch (e) {
+    busy(false);
+    toast(e.message || t('errGeneric'));
+  }
+}
+function renderStocktakeReport() {
+  const { s, lines, photoUrls } = reportData;
+  const w = getWh(s.warehouse_id);
+  const by = members.find((m) => m.id === s.created_by);
+  let matched = 0, over = 0, short = 0;
+  const rows = lines.map((l) => {
+    const p = products.find((x) => x.id === l.product_id);
+    const diff = l.counted - l.expected;
+    if (diff === 0) matched++; else if (diff > 0) over++; else short++;
+    return { p, ...l, diff };
+  }).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+  $('rep-body').innerHTML = `
+    <div class="rep-head">
+      <div class="rep-title">${t('report')}</div>
+      <div class="rep-meta">${w ? `<span class="dot" style="background:${w.color}"></span>${esc(w.name)}` : ''} · ${esc(business.name)}</div>
+      <div class="rep-meta">${fmtDate(s.created_at)}${by ? ` · ${t('by')} ${esc(by.display_name)}` : ''}</div>
+    </div>
+    <div class="rep-stats">
+      <div><b>${lines.length}</b><span>${t('counted')}</span></div>
+      <div class="ok"><b>${matched}</b><span>${t('matched')}</span></div>
+      <div class="over"><b>${over}</b><span>${t('over')}</span></div>
+      <div class="short"><b>${short}</b><span>${t('short')}</span></div>
+    </div>
+    ${s.notes ? `<div class="rep-notes">${esc(s.notes)}</div>` : ''}
+    ${photoUrls.length ? `<div class="section-label">${t('photos')}</div><div class="rep-photos">${photoUrls.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt=""></a>`).join('')}</div>` : ''}
+    <table class="rep-table">
+      <thead><tr><th>${t('prodName')}</th><th>${t('expected')}</th><th>${t('counted')}</th><th>${t('difference')}</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr>
+        <td>${esc(r.p ? r.p.name : '—')}<div class="sub-bc">${esc(r.p ? r.p.barcode : '')}</div></td>
+        <td>${r.expected}</td><td>${r.counted}</td>
+        <td class="${r.diff > 0 ? 'diff-over' : r.diff < 0 ? 'diff-short' : 'diff-ok'}">${r.diff > 0 ? '+' : ''}${r.diff}</td></tr>`).join('')}</tbody>
+    </table>`;
+}
+function downloadStocktakeCsv() {
+  const { s, lines } = reportData;
+  const w = getWh(s.warehouse_id);
+  const rows = [['barcode', 'name', 'expected', 'counted', 'difference']];
+  for (const l of lines) {
+    const p = products.find((x) => x.id === l.product_id);
+    rows.push([p?.barcode || '', p?.name || '', l.expected, l.counted, l.counted - l.expected]);
+  }
+  const date = String(s.created_at).slice(0, 10);
+  downloadFile(`stocktake-${(w?.name || 'warehouse').replace(/[^\w-]+/g, '-')}-${date}.csv`, rows.map((r) => r.map(csvEscape).join(',')).join('\n'));
+}
+
+// ================= ASSISTANT TAB (owner only) =================
+// Chat with the ss-assistant edge function (Claude + read access to this shop's data
+// under RLS). The server returns the full API message history (incl. thinking and
+// tool blocks), which we store and send back unchanged on the next turn.
+// Invoice photos go through a separate one-shot extraction; nothing from an invoice is
+// written until the owner taps one of the confirm buttons on the card.
+const AI_STORE = 'ss_ai_chat';
+let aiHistory = [];   // API messages, opaque to the client
+let aiView = [];      // what the chat shows: {role:'me'|'bot'|'err'|'invoice', text?, actions?, invoice?, done?}
+let aiBusy = false;
+
+function aiLoad() {
+  try {
+    const s = JSON.parse(localStorage.getItem(AI_STORE));
+    if (s && s.biz === business?.id) { aiHistory = s.history || []; aiView = s.view || []; return; }
+  } catch (e) {}
+  aiHistory = []; aiView = [];
+}
+function aiSave() {
+  try { localStorage.setItem(AI_STORE, JSON.stringify({ biz: business?.id, history: aiHistory, view: aiView })); }
+  catch (e) { /* storage full: keep the chat in memory only */ }
+}
+
+// Minimal, safe markdown: everything is escaped first, then a few patterns are re-marked.
+function mdInline(s) {
+  return s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+function mdToHtml(text) {
+  const lines = esc(text).split('\n');
+  const out = [];
+  let para = [], list = null, table = null;
+  const flushPara = () => { if (para.length) { out.push(`<p>${para.map(mdInline).join('<br>')}</p>`); para = []; } };
+  const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map((i) => `<li>${mdInline(i)}</li>`).join('')}</${list.tag}>`); list = null; } };
+  const flushTable = () => {
+    if (table) {
+      const [head, ...rows] = table;
+      out.push(`<table><thead><tr>${head.map((c) => `<th>${mdInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${mdInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      table = null;
+    }
+  };
+  const flushAll = () => { flushPara(); flushList(); flushTable(); };
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      flushPara(); flushList();
+      if (/^\s*\|[\s:|-]+\|\s*$/.test(line)) continue; // |---|---| separator
+      const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      (table = table || []).push(cells);
+      continue;
+    }
+    flushTable();
+    let m;
+    if ((m = line.match(/^\s*(?:[-*•])\s+(.*)$/))) { flushPara(); if (list && list.tag !== 'ul') flushList(); (list = list || { tag: 'ul', items: [] }).items.push(m[1]); continue; }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) { flushPara(); if (list && list.tag !== 'ol') flushList(); (list = list || { tag: 'ol', items: [] }).items.push(m[1]); continue; }
+    if ((m = line.match(/^#{1,4}\s+(.*)$/))) { flushAll(); out.push(`<div class="md-h">${mdInline(m[1])}</div>`); continue; }
+    if (!line.trim()) { flushAll(); continue; }
+    flushList();
+    para.push(line);
+  }
+  flushAll();
+  return out.join('');
+}
+
+function openAssistant() {
+  if (!isOwner()) return;
+  if (enforceSubscription()) return;
+  aiLoad();
+  showScreen('assistant');
+  if (!delivLoaded) loadDeliveries().then(() => renderAssistant()).catch(() => {});
+}
+function renderAssistant() {
+  const log = $('ai-log');
+  log.innerHTML = '';
+  if (!aiView.length) {
+    const e = document.createElement('div');
+    e.className = 'ai-empty';
+    e.innerHTML = `<div class="icon-circle">${ICON('spark')}</div><h2>${t('aiHello')}</h2><p dir="auto">${esc(t('aiIntro'))}</p><div class="ai-chips"></div>`;
+    for (const k of ['aiS1', 'aiS2', 'aiS3', 'aiS4']) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ai-chip';
+      b.dir = 'auto';
+      b.textContent = t(k);
+      b.onclick = () => aiSend(t(k));
+      e.querySelector('.ai-chips').appendChild(b);
+    }
+    log.appendChild(e);
+  }
+  aiView.forEach((m, idx) => {
+    if (m.role === 'invoice') { log.appendChild(renderInvoiceCard(m, idx)); return; }
+    const d = document.createElement('div');
+    d.className = 'msg ' + m.role;
+    d.dir = 'auto';
+    if (m.role === 'bot') {
+      d.innerHTML = mdToHtml(m.text || '');
+      const tools = document.createElement('div');
+      tools.className = 'msg-tools';
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.innerHTML = `${ICON('copy')}<span>${t('aiCopy')}</span>`;
+      copy.onclick = () => { navigator.clipboard?.writeText(m.text || '').then(() => toast(t('copied').split('—')[0].trim())).catch(() => {}); };
+      tools.appendChild(copy);
+      for (const a of m.actions || []) {
+        if (a.type === 'open_order') {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.innerHTML = `${ICON('truck')}<span>${t('aiOpenOrder')}</span>`;
+          b.onclick = async () => { busy(true); try { await loadDeliveries(); } catch (e) {} busy(false); openOrder(a.order_id); };
+          tools.appendChild(b);
+        }
+      }
+      d.appendChild(tools);
+    } else {
+      d.textContent = m.text || '';
+    }
+    log.appendChild(d);
+  });
+  if (aiBusy) {
+    const ty = document.createElement('div');
+    ty.className = 'typing';
+    ty.innerHTML = '<span></span><span></span><span></span>';
+    log.appendChild(ty);
+  }
+  $('ai-send').disabled = aiBusy;
+  $('ai-attach').disabled = aiBusy;
+  requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+}
+async function callAssistant(body) {
+  try {
+    const { data, error } = await sb.functions.invoke('ss-assistant', { body });
+    if (!error) return { data };
+    let ctx = null;
+    try { ctx = await error.context?.json?.(); } catch (e) {}
+    const status = error.context?.status;
+    const code = ctx?.code || (status === 404 ? 'not_configured' : null);
+    if (code === 'not_configured') return { error: t('aiNotReady') };
+    if (code === 'limit') return { error: t('aiLimit') };
+    if (code === 'too_long') return { error: t('aiTooLong') };
+    return { error: ctx?.error || error.message || t('errGeneric') };
+  } catch (e) {
+    return { error: t('errGeneric') };
+  }
+}
+async function aiSend(text) {
+  text = String(text || '').trim();
+  if (!text || aiBusy) return;
+  $('ai-input').value = '';
+  autoGrow($('ai-input'));
+  aiView.push({ role: 'me', text });
+  const before = aiHistory;
+  aiHistory = [...aiHistory, { role: 'user', content: text }];
+  aiBusy = true;
+  renderAssistant();
+  const { data, error } = await callAssistant({ action: 'chat', messages: aiHistory });
+  aiBusy = false;
+  if (error) {
+    aiHistory = before; // keep the API history consistent; the failed question stays visible
+    aiView.push({ role: 'err', text: error });
+  } else {
+    aiHistory = data.messages || aiHistory;
+    aiView.push({ role: 'bot', text: data.reply || '…', actions: data.actions || [] });
+    if ((data.actions || []).some((a) => a.type === 'open_order')) loadDeliveries().catch(() => {});
+  }
+  aiSave();
+  renderAssistant();
+}
+function aiNewChat() {
+  if (aiBusy) return;
+  aiHistory = []; aiView = [];
+  aiSave();
+  renderAssistant();
+}
+function autoGrow(el) { el.style.height = 'auto'; el.style.height = Math.min(140, el.scrollHeight) + 'px'; }
+
+// ---------- invoice photo ----------
+async function onInvoicePicked(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file || aiBusy) return;
+  let dataUrl;
+  try { dataUrl = await downscaleImage(file, 1800, 0.85); } catch (e) { toast(t('errGeneric')); return; }
+  aiView.push({ role: 'me', text: t('aiReadingInvoice') });
+  aiBusy = true;
+  renderAssistant();
+  const { data, error } = await callAssistant({ action: 'invoice', image: dataUrl.split(',')[1], media_type: 'image/jpeg' });
+  aiBusy = false;
+  if (error) aiView.push({ role: 'err', text: error });
+  else if (!data.invoice?.lines?.length) aiView.push({ role: 'err', text: t('aiNoLines') });
+  else aiView.push({ role: 'invoice', invoice: data.invoice, done: {} });
+  aiSave();
+  renderAssistant();
+}
+function renderInvoiceCard(m, idx) {
+  const inv = m.invoice;
+  const card = document.createElement('div');
+  card.className = 'inv-card';
+  const prodName = (id) => products.find((p) => p.id === id)?.name;
+  const matched = inv.lines.filter((l) => l.product_id && prodName(l.product_id));
+  const supOpts = `<option value="">${esc(t('aiPickSupplier'))}</option>` + suppliers.map((s) => `<option value="${s.id}" ${s.id === inv.supplier_id ? 'selected' : ''}>${esc(s.name)}${s.branch ? ' — ' + esc(s.branch) : ''}</option>`).join('');
+  const wh = getWh(currentWhId);
+  card.innerHTML = `
+    <h3>${ICON('file')} ${t('aiInvoiceT')}${inv.supplier_name ? ' · ' + esc(inv.supplier_name) : ''}</h3>
+    ${inv.invoice_date ? `<div class="meta">${esc(inv.invoice_date)}</div>` : ''}
+    <table class="inv-table">
+      <thead><tr><th>${t('prodName')}</th><th class="num">${t('aiUnitCost')}</th><th class="num">${t('aiShelf')}</th></tr></thead>
+      <tbody>${inv.lines.map((l) => {
+        const pn = l.product_id ? prodName(l.product_id) : null;
+        return `<tr>
+          <td dir="auto">${esc(l.description)}
+            <div class="${pn ? 'matched' : 'nomatch'}">${pn ? '› ' + esc(pn) : esc(t('aiNotMatched'))}</div>
+            <div class="matched">${l.cases} × ${l.units_per_case} · VAT ${l.vat_rate}%</div></td>
+          <td class="num">${money(l.unit_cost_ex_vat)}<div class="matched">${t('aiExVat')}</div></td>
+          <td class="num"><b>${money(l.suggested_shelf_price)}</b><div class="matched">${l.margin_pct}%</div></td></tr>`;
+      }).join('')}</tbody>
+    </table>
+    ${inv.notes ? `<div class="meta" dir="auto">${esc(inv.notes)}</div>` : ''}
+    <select class="inv-sup">${supOpts}</select>
+    <div class="btn-col">
+      <button type="button" class="ghost-btn" data-act="prices">${ICON('store')}<span>${t('aiSavePrices')}</span></button>
+      <button type="button" class="ghost-btn" data-act="shelf">${ICON('dollar')}<span>${t('aiSetShelf')}${wh ? ' · ' + esc(wh.name) : ''}</span></button>
+      <button type="button" class="primary-btn" data-act="receive">${ICON('truck')}<span>${t('aiReceive')}</span></button>
+    </div>`;
+  const sel = card.querySelector('.inv-sup');
+  sel.onchange = () => { inv.supplier_id = sel.value || null; aiSave(); };
+  card.querySelectorAll('[data-act]').forEach((b) => {
+    const act = b.dataset.act;
+    if (m.done[act] || !matched.length) { b.disabled = true; b.style.opacity = '.5'; }
+    if (m.done[act]) b.querySelector('span').textContent = '✔ ' + b.querySelector('span').textContent;
+    b.onclick = () => invoiceAction(act, m, matched);
+  });
+  return card;
+}
+async function invoiceAction(act, m, matched) {
+  if (enforceSubscription()) return;
+  const inv = m.invoice;
+  const wh = getWh(currentWhId);
+  if ((act === 'prices' || act === 'receive') && !inv.supplier_id) { toast(t('aiPickSupplier')); return; }
+  if (act === 'shelf' && !confirm(t('aiConfirmShelf', matched.length, wh?.name || ''))) return;
+  if (act === 'receive' && !confirm(t('aiConfirmReceive', matched.length, wh?.name || ''))) return;
+  busy(true);
+  try {
+    const now = new Date().toISOString();
+    if (act === 'prices') {
+      const rows = new Map();
+      for (const l of matched) rows.set(l.product_id, { supplier_id: inv.supplier_id, product_id: l.product_id, business_id: business.id, price: l.unit_cost_ex_vat, updated_at: now });
+      const { error } = await sb.from('ss_supplier_prices').upsert([...rows.values()], { onConflict: 'supplier_id,product_id' });
+      if (error) throw error;
+      await loadDeliveries();
+      toast(t('aiPricesSaved', rows.size));
+    } else if (act === 'shelf') {
+      const rows = new Map();
+      for (const l of matched) rows.set(l.product_id, { product_id: l.product_id, warehouse_id: currentWhId, business_id: business.id, price: l.suggested_shelf_price });
+      const { error } = await sb.from('ss_stock').upsert([...rows.values()], { onConflict: 'product_id,warehouse_id' });
+      if (error) throw error;
+      await loadAll();
+      toast(t('aiShelfSaved', rows.size));
+    } else if (act === 'receive') {
+      const items = new Map();
+      for (const l of matched) {
+        const qty = Math.max(1, Math.round(l.cases * l.units_per_case));
+        const ex = items.get(l.product_id);
+        items.set(l.product_id, { qty: (ex?.qty || 0) + qty, unit_price: l.unit_cost_ex_vat });
+      }
+      const { data: order, error } = await sb.from('ss_orders').insert({
+        business_id: business.id, supplier_id: inv.supplier_id, warehouse_id: currentWhId, created_by: member.id,
+        notes: `Invoice${inv.invoice_date ? ' ' + inv.invoice_date : ''} (scanned)`,
+      }).select().single();
+      if (error) throw error;
+      const { error: itErr } = await sb.from('ss_order_items').insert([...items.entries()].map(([pid, v]) => ({
+        order_id: order.id, business_id: business.id, product_id: pid, qty: v.qty, unit_price: v.unit_price,
+      })));
+      if (itErr) throw itErr;
+      const { data: n, error: rErr } = await sb.rpc('ss_receive_order', { p_order_id: order.id });
+      if (rErr) throw rErr;
+      await loadAll();
+      await loadDeliveries();
+      toast(t('deliveredToast', typeof n === 'number' ? n : items.size), 3500);
+    }
+    m.done[act] = true;
+    aiSave();
+  } catch (e) {
+    toast(e.message || t('errGeneric'));
+  }
+  busy(false);
+  renderAssistant();
+}
+
 // ---------------- Subscribe screen ----------------
 function renderSubscribe() {
   $('sub-price').textContent = PRICE_TEXT[lang] || PRICE_TEXT.en;
@@ -1138,6 +2368,12 @@ function renderAll() {
   if ($('screen-home').classList.contains('active')) renderHome();
   if ($('screen-admin').classList.contains('active')) renderAdmin();
   if ($('screen-subscribe').classList.contains('active')) renderSubscribe();
+  if ($('screen-deliveries').classList.contains('active')) renderDeliveries();
+  if ($('screen-suppliers').classList.contains('active')) renderSuppliers();
+  if ($('screen-stocktake').classList.contains('active')) renderStocktake();
+  if ($('screen-order').classList.contains('active') && editingOrder) { readOrderForm(); renderOrder(); }
+  if ($('screen-streport').classList.contains('active') && reportData) renderStocktakeReport();
+  if ($('screen-assistant').classList.contains('active')) renderAssistant();
 }
 function applyLangStatics() { applyLang(); }
 
@@ -1170,13 +2406,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   on('sell-qty-minus', () => { sellQty = Math.max(1, sellQty - 1); updateSellQtyUI(); });
   on('sell-qty-plus', () => { sellQty = Math.min(99, sellQty + 1); updateSellQtyUI(); });
   on('open-keypad', () => { scanMode = 'lookup'; showScreen('keypad'); });
-  on('keypad-back', () => showScreen('home'));
+  on('keypad-back', () => { const back = scanMode === 'count' ? 'stocktake' : 'home'; scanMode = 'lookup'; showScreen(back); });
   on('detail-back', () => showScreen('home'));
   on('detail-edit', () => editProduct(currentProductId));
   on('notfound-back', () => showScreen('home'));
   on('notfound-add', addProductWithBarcode);
   on('notfound-rescan', () => startScan('lookup'));
-  on('scan-close', () => { stopScan(); if (scanMode === 'sell') scanMode = 'lookup'; showScreen(scanReturnTo); });
+  on('scan-close', () => { stopScan(); if (CONTINUOUS_MODES.includes(scanMode)) scanMode = 'lookup'; showScreen(scanReturnTo); });
   on('scan-manual', () => { stopScan(); showScreen('keypad'); });
   on('scan-manual2', () => { stopScan(); showScreen('keypad'); });
   on('home-wh-pill', openWhPicker);
@@ -1201,6 +2437,59 @@ document.addEventListener('DOMContentLoaded', async () => {
   on('import-template-btn', downloadCsvTemplate);
   on('import-pick-btn', () => $('import-file').click());
   on('import-confirm', runImport);
+  // assistant tab
+  for (const id of ['nav-ai', 'nav-ai2', 'nav-ai3']) on(id, openAssistant);
+  on('nav-home4', () => showScreen('home'));
+  on('nav-deliv4', openDeliveries);
+  on('nav-admin4', () => showScreen('admin'));
+  on('ai-new', aiNewChat);
+  on('ai-send', () => aiSend($('ai-input').value));
+  on('ai-attach', () => $('ai-invoice-input').click());
+  $('ai-invoice-input').addEventListener('change', onInvoicePicked);
+  $('ai-input').addEventListener('input', (e) => autoGrow(e.target));
+  $('ai-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); aiSend($('ai-input').value); }
+  });
+  // deliveries tab
+  for (const id of ['nav-deliv', 'nav-deliv2']) on(id, openDeliveries);
+  on('nav-home3', () => showScreen('home'));
+  on('nav-admin3', () => showScreen('admin'));
+  on('deliv-low', () => newOrder({ prefillLow: true }));
+  on('deliv-new-order', () => newOrder());
+  on('deliv-stocktake', openStocktake);
+  on('deliv-suppliers', openSuppliers);
+  on('deliv-compare', () => startScan('lookup'));
+  on('suppliers-back', openDeliveries);
+  on('suppliers-add', () => openSupplier(null));
+  on('supplier-back', () => showScreen('suppliers'));
+  on('sup-save', saveSupplier);
+  on('sup-delete', deleteSupplier);
+  on('sup-import-btn', () => $('sup-import-file').click());
+  $('sup-import-file').addEventListener('change', onSupplierPricesCsv);
+  $('sup-price-search').addEventListener('input', renderSupplierPrices);
+  on('order-back', openDeliveries);
+  on('order-add-low', () => { readOrderForm(); addLowStockToOrder(); });
+  $('order-add-search').addEventListener('input', renderOrderSearch);
+  $('order-supplier').addEventListener('change', () => { readOrderForm(); renderOrder(); });
+  $('order-wh').addEventListener('change', () => { readOrderForm(); renderOrder(); });
+  on('order-save', saveOrderDraft);
+  on('order-wa', () => sendOrder('wa'));
+  on('order-email', () => sendOrder('email'));
+  on('order-share', () => sendOrder('share'));
+  on('order-delivered', markOrderDelivered);
+  on('order-cancel', cancelOrder);
+  on('order-delete', deleteOrder);
+  on('st-back', () => { if (stDraft) stDraft.notes = $('st-notes').value.trim(); stDraftSave(); openDeliveries(); });
+  on('st-scan', () => { sellQty = 1; updateSellQtyUI(); startScan('count'); });
+  on('st-photo-btn', () => $('st-photo-input').click());
+  $('st-photo-input').addEventListener('change', onStocktakePhotos);
+  $('st-search').addEventListener('input', renderStocktake);
+  $('st-notes').addEventListener('change', () => { stDraft.notes = $('st-notes').value.trim(); stDraftSave(); });
+  on('st-clear', clearStocktake);
+  on('st-submit', submitStocktake);
+  on('rep-back', openDeliveries);
+  on('rep-csv', downloadStocktakeCsv);
+  on('rep-pdf', () => window.print());
   $('import-file').addEventListener('change', onImportFilePicked);
   $('photo-input').addEventListener('change', onPhotoPicked);
   $('search-input').addEventListener('input', renderHomeList);

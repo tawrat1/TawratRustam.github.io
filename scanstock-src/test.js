@@ -35,6 +35,17 @@ function makeData({ role = 'owner', trialDaysLeft = 10 } = {}) {
       { id: 'm1', display_name: 'Tawrat', role: 'owner', created_at: '2026-01-01' },
       { id: 'm2', display_name: 'Ali', role: 'worker', created_at: '2026-01-02' },
     ],
+    suppliers: [
+      { id: 'sup-1', business_id: BIZ, name: 'Booker', branch: 'Enfield', website: 'https://www.booker.co.uk', phone: '020 8805 0000', whatsapp: '07700 900123', email: 'orders@example.com', notes: null },
+      { id: 'sup-2', business_id: BIZ, name: 'Bestway', branch: null, website: null, phone: null, whatsapp: null, email: null, notes: null },
+    ],
+    supplierPrices: [
+      { supplier_id: 'sup-1', product_id: PROD, price: 9.80 },
+      { supplier_id: 'sup-2', product_id: PROD, price: 9.10 },
+    ],
+    orders: [],
+    stocktakes: [],
+    calls: [], // write requests the app made, for assertions
   };
 }
 
@@ -45,14 +56,72 @@ async function mockSupabase(page, data) {
     if (url.includes('/auth/v1/user')) return json(fakeSession().user);
     if (url.includes('/auth/v1/token')) return json(fakeSession());
     if (url.includes('/functions/v1/ss-signup')) return json({ ok: true });
+    if (url.includes('/functions/v1/ss-assistant')) {
+      const b = route.request().postDataJSON();
+      data.calls.push(['ai', b]);
+      if (data.aiMode === 'off') return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'assistant not configured', code: 'not_configured' }) });
+      if (b.action === 'invoice') {
+        return json({ invoice: { supplier_name: 'Booker Ltd', supplier_id: 'sup-1', invoice_date: '2026-11-12', notes: 'Delivery charge £5 not included',
+          lines: [
+            { description: 'RICE 5KG X4', product_id: PROD, cases: 2, units_per_case: 4, vat_rate: 0, case_price_ex_vat: 30, unit_cost_ex_vat: 7.5, unit_cost_inc_vat: 7.5, suggested_shelf_price: 10.79, margin_pct: 30.5 },
+            { description: 'COLA 330ML X24', product_id: null, cases: 1, units_per_case: 24, vat_rate: 20, case_price_ex_vat: 9.6, unit_cost_ex_vat: 0.4, unit_cost_inc_vat: 0.48, suggested_shelf_price: 0.69, margin_pct: 30.4 },
+          ] } });
+      }
+      const reply = data.aiReply || 'Low stock in **Warehouse A**:\n\n| Product | Stock |\n|---|---|\n| Rice 5kg | 0 |\n\n- Cheapest: Bestway £9.10\n\nShall I make a draft order?';
+      return json({ messages: [...b.messages, { role: 'assistant', content: [{ type: 'text', text: reply }] }], reply, actions: data.aiActions || [], month_cost_usd: 0.02 });
+    }
     if (url.includes('/rest/v1/ss_members')) {
       if (url.includes('user_id=eq.')) return json(data.member); // maybeSingle
       return json(data.members);
     }
+    const method = route.request().method();
+    const body = () => { try { return route.request().postDataJSON(); } catch (e) { return null; } };
+    // Deliveries tables -- checked before ss_stock, since 'ss_stocktakes' contains 'ss_stock'
+    if (data.noDelivTables && /\/rest\/v1\/(ss_suppliers|ss_supplier_prices|ss_orders|ss_stocktakes)/.test(url)) {
+      return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST205', message: "Could not find the table in the schema cache" }) });
+    }
+    if (url.includes('/rest/v1/ss_suppliers')) {
+      if (method === 'POST') { const b = body(); data.calls.push(['supplier+', b]); const row = { id: 'sup-new', notes: null, branch: null, phone: null, whatsapp: null, email: null, ...b }; data.suppliers.push(row); return json(row); }
+      if (method !== 'GET') { data.calls.push(['supplier' + method, body()]); return json([]); }
+      return json(data.suppliers);
+    }
+    if (url.includes('/rest/v1/ss_supplier_prices')) {
+      if (method !== 'GET') { data.calls.push(['prices' + method, body()]); return json([]); }
+      return json(data.supplierPrices);
+    }
+    if (url.includes('/rest/v1/ss_order_items')) { data.calls.push(['items' + method, body()]); return json([]); }
+    if (url.includes('/rest/v1/ss_orders')) {
+      if (method === 'POST') {
+        const b = body(); data.calls.push(['order+', b]);
+        const row = { id: 'ord-1', status: 'draft', created_at: new Date().toISOString(), sent_at: null, delivered_at: null, ...b };
+        data.orders.unshift({ ...row, ss_order_items: [] });
+        return json(row);
+      }
+      if (method !== 'GET') { data.calls.push(['order' + method, body()]); const b = body() || {}; if (data.orders[0]) Object.assign(data.orders[0], b); return json([]); }
+      return json(data.orders);
+    }
+    if (url.includes('/rest/v1/rpc/ss_receive_order')) {
+      data.calls.push(['receive', body()]);
+      if (data.orders[0]) data.orders[0].status = 'delivered';
+      return json(1);
+    }
+    if (url.includes('/rest/v1/rpc/ss_submit_stocktake')) {
+      const b = body(); data.calls.push(['stocktake', b]);
+      data.stocktakes.unshift({ id: 'st-1', business_id: BIZ, warehouse_id: b.p_warehouse_id, created_by: 'm1', notes: b.p_notes, photo_paths: b.p_photo_paths, created_at: new Date().toISOString(), ss_stocktake_lines: [{ count: b.p_lines.length }] });
+      data.stockLines = b.p_lines.map((l) => ({ product_id: l.product_id, expected: 0, counted: l.counted }));
+      return json('st-1');
+    }
+    if (url.includes('/rest/v1/ss_stocktake_lines')) return json(data.stockLines || []);
+    if (url.includes('/rest/v1/ss_stocktakes')) return json(data.stocktakes);
+    if (url.includes('/storage/v1/object/sign/')) return json([]);
+    if (url.includes('/storage/v1/object/')) { data.calls.push(['upload', url.split('/object/')[1]]); return json({ Key: 'x' }); }
     if (url.includes('/rest/v1/ss_businesses')) return json(data.business); // single
     if (url.includes('/rest/v1/ss_warehouses')) return json(data.warehouses);
     if (url.includes('/rest/v1/ss_products')) return json(data.products);
-    if (url.includes('/rest/v1/ss_stock')) return json(data.stock);
+    if (url.includes('/rest/v1/ss_stock')) {
+      if (route.request().method() !== 'GET') { data.calls.push(['stock' + route.request().method(), (() => { try { return route.request().postDataJSON(); } catch (e) { return null; } })()]); return json([]); }
+      return json(data.stock);
+    }
     if (url.includes('/rest/v1/rpc/ss_record_sale')) {
       const body = route.request().postDataJSON();
       return json([{ new_stock: 100 - body.p_qty, sale_id: 'sale-1' }]);
@@ -216,6 +285,216 @@ async function seedSession(page) {
   await page.screenshot({ path: 'shot2-home.png' });
   await page.close();
 
+  // ---------- 2b. Deliveries tab: suppliers, price comparison, orders, stock take ----------
+  page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on('pageerror', (e) => errors.push('PAGEERROR2b: ' + e.message));
+  page.on('dialog', (d) => d.accept());
+  const dd = makeData();
+  await mockSupabase(page, dd);
+  await seedSession(page);
+  await page.goto(file);
+  await page.waitForTimeout(1200);
+  console.log('\n[deliv] deliveries tab visible for owner:', await page.locator('#nav-deliv').isVisible());
+  // price comparison on the product detail screen
+  await page.locator('.prod-card').first().click();
+  await page.waitForTimeout(300);
+  const supRows = page.locator('#detail-body [data-sup]');
+  console.log('[deliv] detail supplier price rows:', await supRows.count(),
+    '| cheapest first:', (await supRows.first().textContent()).replace(/\s+/g, ' ').trim());
+  await page.click('#detail-back');
+  await page.click('#nav-deliv');
+  await page.waitForTimeout(400);
+  console.log('[deliv] deliveries screen:', await page.locator('#screen-deliveries.active').count());
+  console.log('[deliv] low-stock banner:', (await page.locator('#deliv-low').textContent()).replace(/\s+/g, ' ').trim());
+  // suppliers
+  await page.click('#deliv-suppliers');
+  await page.waitForTimeout(200);
+  console.log('[deliv] my suppliers:', await page.locator('#suppliers-list .sup-card').count(),
+    '| UK directory rows:', await page.locator('#wholesaler-list .wh-row').count(),
+    '| Booker already added:', await page.locator('#wholesaler-list .pill-btn.done').count());
+  console.log('[deliv] Booker contact buttons:', await page.locator('#suppliers-list .sup-card').first().locator('.chip-btn').count());
+  await page.locator('#suppliers-list .sup-head').first().click();
+  await page.waitForTimeout(200);
+  console.log('[deliv] supplier edit screen:', await page.locator('#screen-supplier.active').count(),
+    '| price rows:', await page.locator('#sup-price-list .wh-price-row').count(),
+    '| prefilled price:', await page.locator('#sup-price-list .sp-in').first().inputValue());
+  await page.locator('#sup-price-list .sp-in').first().fill('9.50');
+  await page.click('#sup-save');
+  await page.waitForTimeout(400);
+  const priceWrite = dd.calls.find((c) => c[0] === 'pricesPOST');
+  console.log('[deliv] price upsert sent:', priceWrite ? JSON.stringify(priceWrite[1].map((r) => r.price)) : 'none');
+  // add a UK wholesaler from the directory -> lands on its edit screen
+  console.log('[deliv] save returns to supplier list:', await page.locator('#screen-suppliers.active').count());
+  await page.locator('#wholesaler-list .pill-btn:not(.done)').first().click();
+  await page.waitForTimeout(400);
+  console.log('[deliv] quick-add wholesaler ->', (dd.calls.find((c) => c[0] === 'supplier+') || [])[1]?.name, '| on edit screen:', await page.locator('#screen-supplier.active').count());
+  // order from low-stock banner
+  await page.click('#supplier-back');
+  await page.click('#suppliers-back');
+  await page.waitForTimeout(300);
+  await page.click('#deliv-low');
+  await page.waitForTimeout(200);
+  console.log('[order] prefilled items:', await page.locator('#order-items .order-row').count(), '| qty:', await page.locator('#order-items .qty-in').first().inputValue());
+  await page.locator('#order-items [data-act="plus"]').click();
+  await page.selectOption('#order-supplier', 'sup-1');
+  await page.waitForTimeout(100);
+  console.log('[order] total with Booker price:', await page.locator('#order-total').textContent(),
+    '| WhatsApp btn:', await page.locator('#order-wa').isVisible(), '| email btn:', await page.locator('#order-email').isVisible());
+  await page.click('#order-save');
+  await page.waitForTimeout(400);
+  const ord = dd.calls.find((c) => c[0] === 'order+');
+  const items = dd.calls.find((c) => c[0] === 'itemsPOST');
+  console.log('[order] saved order supplier:', ord && ord[1].supplier_id, '| items:', items && JSON.stringify(items[1].map((i) => [i.qty, i.unit_price])));
+  await page.click('#order-delivered');
+  await page.waitForTimeout(600);
+  console.log('[order] receive RPC called:', !!dd.calls.find((c) => c[0] === 'receive'),
+    '| status chip:', await page.locator('#order-status').textContent(),
+    '| send buttons hidden after delivery:', !(await page.locator('#order-wa').isVisible()));
+  await page.click('#order-back');
+  await page.waitForTimeout(300);
+  console.log('[order] listed on deliveries:', await page.locator('#deliv-orders .admin-row').count());
+  // stock take
+  await page.click('#deliv-stocktake');
+  await page.waitForTimeout(200);
+  console.log('[stocktake] screen:', await page.locator('#screen-stocktake.active').count(), '| rows:', await page.locator('#st-list .order-row').count());
+  await page.locator('#st-list .count-in').first().fill('7');
+  await page.locator('#st-list .count-in').first().dispatchEvent('change');
+  await page.waitForTimeout(100);
+  console.log('[stocktake] progress:', await page.locator('#st-progress').textContent(), '| diff shown:', (await page.locator('#st-list .sub-bc').first().textContent()).replace(/\s+/g, ' ').trim());
+  // count-by-scan fallback: camera fails headless -> keypad in count mode
+  await page.click('#st-scan');
+  await page.waitForTimeout(800);
+  await page.click('#scan-manual2');
+  for (const d of '012345678905') await page.locator('#keypad button', { hasText: new RegExp('^' + d + '$') }).click();
+  await page.locator('#keypad .go').click();
+  await page.waitForTimeout(150);
+  console.log('[stocktake] keypad count toast:', await page.locator('#toast').textContent());
+  await page.click('#keypad-back');
+  await page.waitForTimeout(150);
+  console.log('[stocktake] back on stock take:', await page.locator('#screen-stocktake.active').count(), '| count now:', await page.locator('#st-list .count-in').first().inputValue());
+  await page.setInputFiles('#st-photo-input', { name: 'shelf.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
+  await page.waitForTimeout(400);
+  console.log('[stocktake] photo thumbs:', await page.locator('#st-photos .st-photo').count());
+  await page.fill('#st-notes', 'Top shelf damp');
+  await page.click('#st-submit');
+  await page.waitForTimeout(800);
+  const stc = dd.calls.find((c) => c[0] === 'stocktake');
+  console.log('[stocktake] RPC lines:', stc && JSON.stringify(stc[1].p_lines.map((l) => l.counted)), '| photo uploaded:', dd.calls.filter((c) => c[0] === 'upload').length,
+    '| photo path scoped to business:', !!stc && stc[1].p_photo_paths[0].startsWith(BIZ + '/'));
+  console.log('[stocktake] report screen:', await page.locator('#screen-streport.active').count(), '| report rows:', await page.locator('.rep-table tbody tr').count(),
+    '| notes:', await page.locator('.rep-notes').textContent());
+  await page.screenshot({ path: 'shot2-report.png', fullPage: true });
+  // Pashto render of the deliveries screens shouldn't throw
+  await page.click('#rep-back');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { localStorage.setItem('ss_lang', 'ps'); });
+  await page.click('#nav-admin3');
+  await page.click('#admin-settings');
+  await page.locator('#settings-sheet .lang-row button', { hasText: 'پښتو' }).click();
+  await page.mouse.click(10, 100);
+  await page.click('#nav-deliv2');
+  await page.waitForTimeout(300);
+  console.log('[deliv] PS title:', await page.locator('#screen-deliveries h1').textContent(), '| stock takes listed:', await page.locator('#deliv-stocktakes .admin-row').count());
+  await page.close();
+
+  // ---------- 2c. Assistant tab ----------
+  page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on('pageerror', (e) => errors.push('PAGEERROR2c: ' + e.message));
+  page.on('dialog', (d) => d.accept());
+  const ad = makeData();
+  ad.aiActions = [{ type: 'open_order', order_id: 'ord-ai' }];
+  ad.orders = [{ id: 'ord-ai', business_id: BIZ, supplier_id: 'sup-2', warehouse_id: WH_A, status: 'draft', notes: null, created_at: new Date().toISOString(), ss_order_items: [{ product_id: PROD, qty: 20, unit_price: 9.1 }] }];
+  await mockSupabase(page, ad);
+  await seedSession(page);
+  await page.goto(file);
+  await page.waitForTimeout(1200);
+  console.log('\n[ai] assistant tab visible for owner:', await page.locator('#nav-ai').isVisible());
+  await page.click('#nav-ai');
+  await page.waitForTimeout(300);
+  console.log('[ai] screen:', await page.locator('#screen-assistant.active').count(), '| suggestion chips:', await page.locator('.ai-chip').count());
+  await page.locator('.ai-chip').first().click();
+  await page.waitForTimeout(500);
+  const firstCall = ad.calls.find((c) => c[0] === 'ai');
+  console.log('[ai] sent:', JSON.stringify(firstCall[1].messages.map((m) => [m.role, m.content])));
+  console.log('[ai] bubbles me/bot:', await page.locator('.msg.me').count(), '/', await page.locator('.msg.bot').count(),
+    '| markdown table rows:', await page.locator('.msg.bot table tbody tr').count(), '| bullet:', await page.locator('.msg.bot li').count(),
+    '| bold:', await page.locator('.msg.bot b').first().textContent());
+  console.log('[ai] open-order button:', await page.locator('.msg-tools button', { hasText: 'Open draft order' }).count());
+  // second turn sends the full history back
+  ad.aiReply = 'ستاسو پلور ښه و — **£120**';
+  ad.aiActions = [];
+  await page.fill('#ai-input', 'زما پلور څنګه و؟');
+  await page.press('#ai-input', 'Enter');
+  await page.waitForTimeout(500);
+  const second = ad.calls.filter((c) => c[0] === 'ai')[1];
+  console.log('[ai] 2nd request history roles:', second[1].messages.map((m) => m.role).join(','),
+    '| Pashto bubble dir auto:', await page.locator('.msg.bot').last().getAttribute('dir'));
+  // XSS: model text is escaped before markdown
+  ad.aiReply = '<img src=x onerror="window.__xss=1"> **ok**';
+  await page.fill('#ai-input', 'test');
+  await page.click('#ai-send');
+  await page.waitForTimeout(500);
+  console.log('[ai] html in reply escaped:', await page.evaluate(() => !window.__xss) && (await page.locator('.msg.bot img').count()) === 0);
+  // chat survives reload
+  await page.reload();
+  await page.waitForTimeout(1200);
+  await page.click('#nav-ai');
+  await page.waitForTimeout(300);
+  console.log('[ai] restored after reload, bubbles:', await page.locator('.msg').count());
+  // open the draft order the assistant made
+  await page.locator('.msg-tools button', { hasText: 'Open draft order' }).click();
+  await page.waitForTimeout(500);
+  console.log('[ai] opened order screen:', await page.locator('#screen-order.active').count(), '| items:', await page.locator('#order-items .order-row').count());
+  await page.click('#order-back');
+  await page.click('#nav-ai3');
+  await page.waitForTimeout(300);
+  // invoice photo
+  await page.setInputFiles('#ai-invoice-input', { name: 'inv.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
+  await page.waitForTimeout(800);
+  const invCall = ad.calls.find((c) => c[0] === 'ai' && c[1].action === 'invoice');
+  console.log('[invoice] sent jpeg base64:', !!invCall && invCall[1].media_type === 'image/jpeg' && invCall[1].image.length > 50);
+  console.log('[invoice] card rows:', await page.locator('.inv-table tbody tr').count(), '| unmatched flagged:', await page.locator('.inv-table .nomatch').count(),
+    '| supplier preselected:', await page.locator('.inv-sup').inputValue());
+  await page.click('.inv-card [data-act="prices"]');
+  await page.waitForTimeout(400);
+  const pw = ad.calls.find((c) => c[0] === 'pricesPOST');
+  console.log('[invoice] supplier price saved (unit cost ex VAT):', pw && JSON.stringify(pw[1].map((r) => [r.supplier_id, r.price])));
+  await page.click('.inv-card [data-act="shelf"]');
+  await page.waitForTimeout(400);
+  const sw = ad.calls.find((c) => c[0] === 'stockPOST');
+  console.log('[invoice] shelf price upsert:', sw && JSON.stringify(sw[1].map((r) => [r.warehouse_id === WH_A, r.price, 'stock' in r])));
+  await page.click('.inv-card [data-act="receive"]');
+  await page.waitForTimeout(600);
+  const recvOrder = ad.calls.filter((c) => c[0] === 'order+').pop();
+  const recvItems = ad.calls.filter((c) => c[0] === 'itemsPOST').pop();
+  console.log('[invoice] receive: order supplier', recvOrder && recvOrder[1].supplier_id, '| qty', recvItems && recvItems[1][0].qty, '| RPC:', ad.calls.some((c) => c[0] === 'receive'));
+  console.log('[invoice] buttons done:', await page.locator('.inv-card button[disabled]').count());
+  // not configured -> friendly message
+  ad.aiMode = 'off';
+  await page.fill('#ai-input', 'hello');
+  await page.click('#ai-send');
+  await page.waitForTimeout(500);
+  console.log('[ai] not-configured message:', await page.locator('.msg.err').last().textContent());
+  await page.screenshot({ path: 'shot2-assistant.png', fullPage: false });
+  await page.close();
+
+  // ---------- 2d. Server not migrated yet: new tabs hide themselves ----------
+  page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on('pageerror', (e) => errors.push('PAGEERROR2d: ' + e.message));
+  const nd = makeData();
+  nd.noDelivTables = true;
+  await mockSupabase(page, nd);
+  await seedSession(page);
+  await page.goto(file);
+  await page.waitForTimeout(1500);
+  console.log('\n[premigration] home ok:', await page.locator('#screen-home.active').count(),
+    '| deliveries tab hidden:', !(await page.locator('#nav-deliv').isVisible()),
+    '| assistant tab hidden:', !(await page.locator('#nav-ai').isVisible()),
+    '| manage still visible:', await page.locator('#nav-admin').isVisible());
+  await page.close();
+
   // ---------- 3. Worker role: read-only ----------
   page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.on('pageerror', (e) => errors.push('PAGEERROR3: ' + e.message));
@@ -225,6 +504,8 @@ async function seedSession(page) {
   await page.waitForTimeout(1200);
   console.log('\n[worker] home visible:', await page.locator('#screen-home.active').count());
   console.log('[worker] manage tab hidden:', !(await page.locator('#nav-admin').isVisible()));
+  console.log('[worker] deliveries tab hidden:', !(await page.locator('#nav-deliv').isVisible()));
+  console.log('[worker] assistant tab hidden:', !(await page.locator('#nav-ai').isVisible()));
   await page.locator('.prod-card').first().click();
   await page.waitForTimeout(300);
   console.log('[worker] edit btn hidden:', !(await page.locator('#detail-edit').isVisible()));

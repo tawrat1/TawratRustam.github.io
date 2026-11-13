@@ -231,6 +231,135 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   [dir="rtl"] .back-btn { transform: scaleX(-1); }
   [dir="rtl"] .chev { transform: scaleX(-1); }
+
+  /* ---------- Deliveries ---------- */
+  .low-banner { background: #FDF1DD; border: 1px solid #F1D9A8; color: var(--amber); border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; width: 100%; text-align: start; }
+  .low-banner .grow { flex: 1; }
+  .low-banner .go { color: var(--text); white-space: nowrap; }
+  .empty-mini { color: var(--muted); font-size: 14px; line-height: 1.5; padding: 6px 2px; }
+  .admin-row .dot, .rep-meta .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-inline-end: 5px; vertical-align: 1px; }
+  .admin-row .mini-ph { color: var(--accent); background: #EAF0FD; }
+  .status-chip { font-size: 12px; font-weight: 800; border-radius: 999px; padding: 4px 10px; flex: none; white-space: nowrap; }
+  .st-draft { background: #EEF0F5; color: var(--muted); }
+  .st-sent { background: #EAF0FD; color: var(--accent); }
+  .st-delivered { background: rgba(26,158,107,.12); color: var(--green); }
+  .st-cancelled { background: rgba(214,69,69,.1); color: var(--red); }
+  .sup-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .sup-head { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; }
+  .sup-head .mini-ph { width: 48px; height: 48px; border-radius: 12px; background: #EAF0FD; color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
+  .sup-head .grow { flex: 1; min-width: 0; }
+  .sup-head .name { font-weight: 700; font-size: 16px; }
+  .sup-head .sub { color: var(--muted); font-size: 13px; }
+  .sup-head .chev { color: var(--muted); font-size: 20px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip-row:empty { display: none; }
+  .chip-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; font-weight: 700; text-decoration: none; min-height: 40px; }
+  .chip-btn .icon { color: var(--accent); font-size: 17px; }
+  .chip-btn.wa .icon { color: var(--green); }
+  .link-sm { color: var(--accent); font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+  .pill-btn { flex: none; background: var(--accent); color: #fff; border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; min-height: 40px; }
+  .pill-btn.done { background: rgba(26,158,107,.12); color: var(--green); }
+  .tiny-thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: #F1F3F9; flex: none; }
+  .tiny-thumb.ph { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 20px; }
+  .sub-bc { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+  .sup-ico { color: var(--accent); font-size: 20px; display: flex; }
+  .field select, .field textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 14px; padding: 14px 16px; font-size: 17px; outline: none; font-family: inherit; }
+  .field select:disabled, .field textarea:disabled { opacity: .75; }
+  .field textarea { min-height: 76px; resize: vertical; }
+  .order-row { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .order-row.counted { border-color: #BFD9CC; background: #FAFDFB; }
+  .order-row .grow { flex: 1; min-width: 0; }
+  .order-row .name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qty-step { display: flex; align-items: center; gap: 4px; flex: none; }
+  .qty-step button { width: 36px; height: 40px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .qty-in { width: 56px; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 9px 4px; font-size: 17px; font-weight: 700; text-align: center; outline: none; font-family: inherit; }
+  .count-in { width: 72px; }
+  .qty-in:focus { border-color: var(--accent); }
+  .search-hit { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; font-size: 15px; font-weight: 600; }
+  .search-hit .icon { color: var(--green); }
+  .search-hit .grow { flex: 1; min-width: 0; }
+  .total-row { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 2px; font-weight: 800; font-size: 18px; }
+  .total-row b { font-size: 24px; }
+  .btn-col { display: flex; flex-direction: column; gap: 10px; }
+  .wa-btn { background: #1FA855; color: #fff; border-radius: 16px; padding: 16px; font-size: 17px; font-weight: 800; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .diff-over { color: var(--amber); }
+  .diff-short { color: var(--red); }
+  .diff-ok { color: var(--green); }
+  .st-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .st-photos:empty { display: none; }
+  .st-photo { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #F1F3F9; }
+  .st-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .st-photo button { position: absolute; top: 4px; inset-inline-end: 4px; width: 28px; height: 28px; border-radius: 50%; background: rgba(15,20,30,.6); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .st-progress { font-size: 14px; font-weight: 800; color: var(--accent); background: #EAF0FD; border-radius: 999px; padding: 6px 12px; }
+  .rep-head { display: flex; flex-direction: column; gap: 4px; }
+  .rep-title { font-size: 24px; font-weight: 800; }
+  .rep-meta { color: var(--muted); font-size: 14px; font-weight: 600; }
+  .rep-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .rep-stats > div { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 6px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+  .rep-stats b { font-size: 24px; }
+  .rep-stats span { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .rep-stats .ok b { color: var(--green); } .rep-stats .over b { color: var(--amber); } .rep-stats .short b { color: var(--red); }
+  .rep-notes { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
+  .rep-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+  .rep-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #F1F3F9; }
+  .rep-table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; font-size: 14px; }
+  .rep-table th { text-align: start; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; padding: 10px 8px; background: #F6F7FB; }
+  .rep-table td { padding: 10px 8px; border-top: 1px solid var(--border); vertical-align: top; }
+  .rep-table td:not(:first-child), .rep-table th:not(:first-child) { text-align: center; width: 64px; }
+  .rep-table td:last-child { font-weight: 800; }
+  /* ---------- Assistant ---------- */
+  #screen-assistant { height: 100dvh; min-height: 0; }
+  .ai-log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; width: 100%; margin: 0 auto; }
+  .ai-empty { text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 8px; }
+  .ai-empty .icon-circle { width: 64px; height: 64px; font-size: 30px; }
+  .ai-empty h2 { color: var(--text); font-size: 20px; }
+  .ai-empty p { font-size: 14px; line-height: 1.5; }
+  .ai-chips { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  .ai-chip { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; font-size: 15px; font-weight: 600; text-align: start; color: var(--text); }
+  .msg { max-width: 88%; border-radius: 18px; padding: 11px 14px; font-size: 15.5px; line-height: 1.5; overflow-wrap: anywhere; }
+  .msg.me { align-self: flex-end; background: var(--accent); color: #fff; border-end-end-radius: 6px; white-space: pre-wrap; }
+  .msg.bot { align-self: flex-start; background: var(--card); border: 1px solid var(--border); border-end-start-radius: 6px; }
+  .msg.err { align-self: flex-start; background: #FCEAEA; color: var(--red); border: 1px solid #F3C9C9; }
+  .msg.bot p { margin: 0 0 8px; } .msg.bot p:last-child { margin-bottom: 0; }
+  .msg.bot ul, .msg.bot ol { margin: 4px 0 8px; padding-inline-start: 20px; }
+  .msg.bot li { margin: 2px 0; }
+  .msg.bot .md-h { font-weight: 800; margin: 8px 0 4px; }
+  .msg.bot table { border-collapse: collapse; margin: 6px 0; font-size: 13.5px; display: block; overflow-x: auto; max-width: 100%; }
+  .msg.bot th, .msg.bot td { border: 1px solid var(--border); padding: 5px 7px; text-align: start; white-space: nowrap; }
+  .msg.bot th { background: #F6F7FB; }
+  .msg.bot code { background: #F1F3F9; border-radius: 5px; padding: 0 4px; font-size: 13px; }
+  .msg-tools { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .msg-tools button { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--accent); background: #EAF0FD; border-radius: 999px; padding: 7px 12px; }
+  .typing { align-self: flex-start; display: flex; gap: 5px; padding: 14px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite ease-in-out; }
+  .typing span:nth-child(2) { animation-delay: .2s; } .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  .ai-composer { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px; background: var(--surface); border-top: 1px solid var(--border); max-width: 640px; width: 100%; margin: 0 auto; }
+  .ai-composer textarea { flex: 1; min-width: 0; resize: none; max-height: 140px; min-height: 46px; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; font-size: 16px; font-family: inherit; color: var(--text); outline: none; }
+  .ai-composer textarea:focus { border-color: var(--accent); }
+  .ai-composer .sq { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 21px; flex: none; }
+  .ai-composer .attach { background: var(--card); border: 1px solid var(--border); color: var(--accent); }
+  .ai-composer .send { background: var(--accent); color: #fff; }
+  .ai-composer .send:disabled { opacity: .45; }
+  .inv-card { align-self: stretch; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .inv-card h3 { font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .inv-card .meta { color: var(--muted); font-size: 13px; }
+  .inv-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .inv-table th { text-align: start; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; padding: 6px 4px; }
+  .inv-table td { padding: 7px 4px; border-top: 1px solid var(--border); vertical-align: top; }
+  .inv-table td.num, .inv-table th.num { text-align: end; white-space: nowrap; }
+  .inv-table .nomatch { color: var(--amber); font-size: 12px; font-weight: 700; }
+  .inv-table .matched { color: var(--muted); font-size: 12px; }
+  .inv-card select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-size: 15px; font-family: inherit; color: var(--text); }
+  .inv-card .done-note { color: var(--green); font-weight: 700; font-size: 14px; }
+  .ai-usage { font-size: 11px; color: var(--muted); text-align: center; padding: 2px 0 0; }
+  @media print {
+    body { background: #fff; }
+    .no-print, .bottom-nav, .toast, #busy, .topbar .back-btn { display: none !important; }
+    .topbar { position: static; border: none; }
+    .rep-photos { grid-template-columns: repeat(4, 1fr); }
+    .rep-table tr { break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
@@ -260,6 +389,17 @@
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v10M8 9l4 4 4-4"/><path d="M5 19h14"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 20h18Z"/><path d="M12 10v4"/><path d="M12 16.5v.01"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.5 6.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1V16h-12Z"/><path d="M14.5 9.5h3.6a1 1 0 0 1 .8.4l2.4 3.2a1 1 0 0 1 .2.6V16h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v.5"/><path d="m8.5 12 2 2 4-4M8.5 17.5h7"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12.5V20h13v-7.5M10 20v-4.5h4V20"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.5 3.5h3l1.5 4-2 1.3a10 10 0 0 0 6.2 6.2l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 19.5 5.3 16A8 8 0 1 1 8 18.7Z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5Z"/><path d="M18.5 15.5c.3 1.6 1 2.3 2.5 2.5-1.5.2-2.2.9-2.5 2.5-.3-1.6-1-2.3-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5Z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-2.5-6.5Z"/><path d="m11.5 13.5 3-3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="m4 18 5-5 3.5 3.5L15 14l5 4.5"/></symbol>
 </svg>
 
 <!-- ================= LANDING ================= -->
@@ -387,6 +527,8 @@
   </div>
   <div class="bottom-nav">
     <button type="button" class="on" id="nav-home"><span class="ico"><svg class="icon"><use href="#i-home"></use></svg></span><span data-i18n="navHome">Home</span></button>
+    <button type="button" id="nav-deliv"><span class="ico"><svg class="icon"><use href="#i-truck"></use></svg></span><span data-i18n="navDeliv">Deliveries</span></button>
+    <button type="button" id="nav-ai"><span class="ico"><svg class="icon"><use href="#i-spark"></use></svg></span><span data-i18n="navAi">Assistant</span></button>
     <button type="button" id="nav-admin"><span class="ico"><svg class="icon"><use href="#i-gear"></use></svg></span><span data-i18n="navManage">Manage</span></button>
   </div>
 </div>
@@ -478,7 +620,173 @@
   </div>
   <div class="bottom-nav">
     <button type="button" id="nav-home2"><span class="ico"><svg class="icon"><use href="#i-home"></use></svg></span><span data-i18n="navHome">Home</span></button>
+    <button type="button" id="nav-deliv2"><span class="ico"><svg class="icon"><use href="#i-truck"></use></svg></span><span data-i18n="navDeliv">Deliveries</span></button>
+    <button type="button" id="nav-ai2"><span class="ico"><svg class="icon"><use href="#i-spark"></use></svg></span><span data-i18n="navAi">Assistant</span></button>
     <button type="button" class="on"><span class="ico"><svg class="icon"><use href="#i-gear"></use></svg></span><span data-i18n="navManage">Manage</span></button>
+  </div>
+</div>
+
+<!-- ================= DELIVERIES ================= -->
+<div class="screen" id="screen-deliveries">
+  <div class="topbar"><h1 data-i18n="deliveries">Deliveries</h1></div>
+  <div class="admin-body">
+    <button type="button" class="low-banner" id="deliv-low" style="display:none">
+      <svg class="icon" style="font-size:22px"><use href="#i-alert"></use></svg>
+      <span class="grow" id="deliv-low-text"></span>
+      <span class="go" data-i18n="orderNow">Order now ›</span>
+    </button>
+    <div class="admin-tools">
+      <button type="button" class="tool-btn" id="deliv-new-order"><span class="ico"><svg class="icon"><use href="#i-truck"></use></svg></span><span data-i18n="newOrder">New order</span></button>
+      <button type="button" class="tool-btn" id="deliv-stocktake"><span class="ico"><svg class="icon"><use href="#i-clipboard"></use></svg></span><span data-i18n="stockTake">Stock take</span></button>
+      <button type="button" class="tool-btn" id="deliv-suppliers"><span class="ico"><svg class="icon"><use href="#i-store"></use></svg></span><span data-i18n="suppliers">Suppliers</span></button>
+      <button type="button" class="tool-btn" id="deliv-compare"><span class="ico"><svg class="icon"><use href="#i-search"></use></svg></span><span data-i18n="comparePrices">Compare prices</span></button>
+    </div>
+    <div class="section-label" data-i18n="orders">Orders</div>
+    <div id="deliv-orders" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="section-label" data-i18n="stockTakes">Stock takes</div>
+    <div id="deliv-stocktakes" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+  <div class="bottom-nav">
+    <button type="button" id="nav-home3"><span class="ico"><svg class="icon"><use href="#i-home"></use></svg></span><span data-i18n="navHome">Home</span></button>
+    <button type="button" class="on"><span class="ico"><svg class="icon"><use href="#i-truck"></use></svg></span><span data-i18n="navDeliv">Deliveries</span></button>
+    <button type="button" id="nav-ai3"><span class="ico"><svg class="icon"><use href="#i-spark"></use></svg></span><span data-i18n="navAi">Assistant</span></button>
+    <button type="button" id="nav-admin3"><span class="ico"><svg class="icon"><use href="#i-gear"></use></svg></span><span data-i18n="navManage">Manage</span></button>
+  </div>
+</div>
+
+<!-- ================= ASSISTANT ================= -->
+<div class="screen" id="screen-assistant">
+  <div class="topbar">
+    <h1 data-i18n="navAi">Assistant</h1>
+    <button type="button" class="icon-btn" id="ai-new"><svg class="icon"><use href="#i-plus"></use></svg><span data-i18n="aiNewChat">New chat</span></button>
+  </div>
+  <div class="ai-log" id="ai-log"></div>
+  <div class="ai-composer">
+    <button type="button" class="sq attach" id="ai-attach" title="Invoice photo"><svg class="icon"><use href="#i-camera"></use></svg></button>
+    <input type="file" id="ai-invoice-input" accept="image/*" capture="environment" style="display:none">
+    <textarea id="ai-input" rows="1" dir="auto" data-i18n-ph="aiPlaceholder" placeholder="Ask anything…"></textarea>
+    <button type="button" class="sq send" id="ai-send"><svg class="icon"><use href="#i-send"></use></svg></button>
+  </div>
+  <div class="bottom-nav">
+    <button type="button" id="nav-home4"><span class="ico"><svg class="icon"><use href="#i-home"></use></svg></span><span data-i18n="navHome">Home</span></button>
+    <button type="button" id="nav-deliv4"><span class="ico"><svg class="icon"><use href="#i-truck"></use></svg></span><span data-i18n="navDeliv">Deliveries</span></button>
+    <button type="button" class="on"><span class="ico"><svg class="icon"><use href="#i-spark"></use></svg></span><span data-i18n="navAi">Assistant</span></button>
+    <button type="button" id="nav-admin4"><span class="ico"><svg class="icon"><use href="#i-gear"></use></svg></span><span data-i18n="navManage">Manage</span></button>
+  </div>
+</div>
+
+<!-- ================= SUPPLIERS ================= -->
+<div class="screen" id="screen-suppliers">
+  <div class="topbar">
+    <button type="button" class="back-btn" id="suppliers-back">‹</button>
+    <h1 data-i18n="suppliers">Suppliers</h1>
+  </div>
+  <div class="admin-body">
+    <button type="button" class="primary-btn" id="suppliers-add"><svg class="icon"><use href="#i-plus"></use></svg><span data-i18n="addSupplier">Add supplier</span></button>
+    <div class="section-label" data-i18n="mySuppliers">My suppliers</div>
+    <div id="suppliers-list" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="section-label" style="margin-top:6px" data-i18n="ukWholesalers">UK wholesalers</div>
+    <div id="wholesaler-list" style="display:flex;flex-direction:column;gap:10px"></div>
+    <a class="ghost-btn" style="text-decoration:none" href="https://www.google.com/maps/search/cash+and+carry+wholesale+near+me" target="_blank" rel="noopener"><svg class="icon"><use href="#i-search"></use></svg><span data-i18n="findNearMe">Find cash &amp; carry near me</span></a>
+  </div>
+</div>
+
+<!-- ================= SUPPLIER (add / edit + prices) ================= -->
+<div class="screen" id="screen-supplier">
+  <div class="topbar">
+    <button type="button" class="back-btn" id="supplier-back">‹</button>
+    <h1 id="supplier-title">Supplier</h1>
+  </div>
+  <div class="form-body">
+    <div class="chip-row" id="sup-contact"></div>
+    <div class="field"><label data-i18n="supName">Supplier name</label><input id="sup-name"></div>
+    <div class="field"><label data-i18n="branch">Branch / area</label><input id="sup-branch"></div>
+    <div class="field"><label data-i18n="whatsapp">WhatsApp number</label><input id="sup-whatsapp" inputmode="tel" placeholder="07…"></div>
+    <div class="field"><label data-i18n="phone">Phone</label><input id="sup-phone" inputmode="tel"></div>
+    <div class="field"><label data-i18n="email">Email</label><input id="sup-email" type="email" inputmode="email"></div>
+    <div class="field"><label data-i18n="website">Website</label><input id="sup-website" inputmode="url"></div>
+    <div class="field"><label data-i18n="notes">Notes</label><textarea id="sup-notes"></textarea></div>
+    <div id="sup-prices-wrap" style="display:none;flex-direction:column;gap:10px">
+      <div class="section-label" data-i18n="supplierPrices">Supplier prices</div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.5" data-i18n="supplierPricesHint">What this supplier charges you.</p>
+      <button type="button" class="ghost-btn" id="sup-import-btn"><svg class="icon"><use href="#i-file"></use></svg><span data-i18n="importPrices">Import prices CSV</span></button>
+      <input type="file" id="sup-import-file" accept=".csv,text/csv" style="display:none">
+      <div style="font-size:12px;color:var(--muted)" data-i18n="pricesCsvHint">CSV columns: barcode, price</div>
+      <div id="sup-import-summary" style="font-size:13px;color:var(--green);font-weight:700"></div>
+      <div class="search-row"><input id="sup-price-search" data-i18n-ph="searchPh" placeholder="Search product…"></div>
+      <div id="sup-price-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <button type="button" class="primary-btn" id="sup-save"><svg class="icon"><use href="#i-check"></use></svg><span data-i18n="save">Save</span></button>
+    <button type="button" class="danger-btn" id="sup-delete" style="display:none"><svg class="icon"><use href="#i-trash"></use></svg><span data-i18n="deleteSupplier">Delete supplier</span></button>
+  </div>
+</div>
+
+<!-- ================= ORDER ================= -->
+<div class="screen" id="screen-order">
+  <div class="topbar">
+    <button type="button" class="back-btn" id="order-back">‹</button>
+    <h1 data-i18n="order">Order</h1>
+    <span class="status-chip" id="order-status"></span>
+  </div>
+  <div class="form-body">
+    <div class="field"><label data-i18n="supplier">Supplier</label><select id="order-supplier"></select></div>
+    <div class="field"><label data-i18n="deliverTo">Deliver to</label><select id="order-wh"></select></div>
+    <div class="section-label" data-i18n="items">Items</div>
+    <div id="order-items" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div id="order-add-wrap" style="display:flex;flex-direction:column;gap:8px">
+      <button type="button" class="ghost-btn" id="order-add-low"><svg class="icon"><use href="#i-alert"></use></svg><span data-i18n="addLowStock">Add low-stock items</span></button>
+      <div class="search-row"><input id="order-add-search" data-i18n-ph="addItemPh" placeholder="Search product to add…"></div>
+      <div id="order-add-results" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+    <div class="total-row"><span data-i18n="total">Total</span><b id="order-total"></b></div>
+    <div class="field"><label data-i18n="notes">Notes</label><textarea id="order-notes"></textarea></div>
+    <div class="btn-col">
+      <button type="button" class="wa-btn" id="order-wa"><svg class="icon"><use href="#i-chat"></use></svg><span data-i18n="sendWhatsapp">Send by WhatsApp</span></button>
+      <button type="button" class="blue-btn" id="order-email" style="display:flex;align-items:center;justify-content:center;gap:8px"><svg class="icon"><use href="#i-mail"></use></svg><span data-i18n="sendEmail">Send by email</span></button>
+      <button type="button" class="ghost-btn" id="order-share"><svg class="icon"><use href="#i-link"></use></svg><span data-i18n="shareOrder">Share / copy order</span></button>
+      <button type="button" class="ghost-btn" id="order-save"><svg class="icon"><use href="#i-check"></use></svg><span data-i18n="saveDraft">Save draft</span></button>
+      <button type="button" class="primary-btn" id="order-delivered"><svg class="icon"><use href="#i-truck"></use></svg><span data-i18n="markDelivered">Delivery arrived — add to stock</span></button>
+      <button type="button" class="danger-btn" id="order-cancel"><svg class="icon"><use href="#i-close"></use></svg><span data-i18n="cancelOrder">Cancel order</span></button>
+      <button type="button" class="danger-btn" id="order-delete"><svg class="icon"><use href="#i-trash"></use></svg><span data-i18n="deleteOrder">Delete order</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= STOCK TAKE ================= -->
+<div class="screen" id="screen-stocktake">
+  <div class="topbar">
+    <button type="button" class="back-btn" id="st-back">‹</button>
+    <h1 data-i18n="stockTake">Stock take</h1>
+    <span class="st-progress" id="st-progress"></span>
+  </div>
+  <div class="form-body">
+    <div class="wh-pill" style="align-self:flex-start"><span class="dot" id="st-wh-dot"></span><span id="st-wh-name"></span></div>
+    <button type="button" class="scan-big" id="st-scan">
+      <span class="big-ico"><svg class="icon"><use href="#i-camera"></use></svg></span>
+      <span data-i18n="scanToCount">SCAN TO COUNT</span>
+    </button>
+    <div class="section-label" data-i18n="photos">Photos</div>
+    <div class="st-photos" id="st-photos"></div>
+    <button type="button" class="ghost-btn" id="st-photo-btn"><svg class="icon"><use href="#i-image"></use></svg><span data-i18n="addPhoto">Add photo</span></button>
+    <input type="file" id="st-photo-input" accept="image/*" capture="environment" multiple style="display:none">
+    <div class="search-row"><input id="st-search" data-i18n-ph="searchPh" placeholder="Search product…"></div>
+    <div id="st-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="field"><label data-i18n="notes">Notes</label><textarea id="st-notes"></textarea></div>
+    <button type="button" class="primary-btn" id="st-submit"><svg class="icon"><use href="#i-check"></use></svg><span data-i18n="finishStockTake">Finish &amp; save stock take</span></button>
+    <button type="button" class="ghost-btn" id="st-clear"><svg class="icon"><use href="#i-trash"></use></svg><span data-i18n="clearCount">Clear</span></button>
+  </div>
+</div>
+
+<!-- ================= STOCK TAKE REPORT ================= -->
+<div class="screen" id="screen-streport">
+  <div class="topbar">
+    <button type="button" class="back-btn" id="rep-back">‹</button>
+    <h1 class="logo" style="font-size:18px"><span>Scan<span class="grad">Stock</span></span></h1>
+  </div>
+  <div class="form-body" id="rep-body"></div>
+  <div class="form-body no-print" style="flex:none;padding-top:0">
+    <button type="button" class="blue-btn" id="rep-pdf" style="display:flex;align-items:center;justify-content:center;gap:8px"><svg class="icon"><use href="#i-file"></use></svg><span data-i18n="savePdf">Save as PDF / print</span></button>
+    <button type="button" class="ghost-btn" id="rep-csv"><svg class="icon"><use href="#i-download"></use></svg><span data-i18n="downloadCsv">Download CSV</span></button>
   </div>
 </div>
 
